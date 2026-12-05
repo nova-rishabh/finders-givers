@@ -57,7 +57,7 @@ Possible matches are suggested between lost and found posts, with the reasons sh
 
 ## Try both sides
 
-There is no login. Press the "You:" button in the header to choose who you are, and switch person to play the finder and the owner. Open the site in two tabs to be two people at once; the tabs update each other live.
+The site opens on a home page. Press "Sign in" and pick a demo student, or make a profile with a first name and class. "Look around first" lets anyone browse without signing in. "Sign out" in the header goes back to the home page. Sign-in is by profile, not password (see Known limits). Open the site in two tabs to be two people at once; the tabs update each other live.
 
 ## Shared board
 
@@ -75,7 +75,7 @@ Open `tests.html` on the live site. It runs 47 checks on the matcher, the data l
 
 ## Known limits
 
-- There is no login. People pick a name, so anyone could act as anyone. A real school would connect its own sign-in.
+- Sign-in has no password. People pick or make a profile, so anyone could act as anyone. A real school would connect its own sign-in.
 - The demo table is open to anyone with the link, which suits a demo and not a real school.
 - The listings on first open are sample data, and the footer says so. The sample photos were made with an AI image model.
 - Match scores come from words, category, place, dates and the main photo colour. They do not recognise objects in photos.
@@ -97,6 +97,7 @@ Plain HTML, CSS and JavaScript. No framework, no build step, no external librari
 - `js/desk.js`, `desk.css`: lost property desk
 - `js/live.js`, `live.css`: new-post alerts and sync status
 - `js/campus.js`, `campus.css`: school map and watch list
+- `js/home.js`, `home.css`: home page, sign in and sign out
 - `js/pwa.js`, `sw.js`, `manifest.json`: install and offline
 - `tests.html`, `js/tests.js`: browser tests
 - `js/config.js`, `supabase.sql`: shared database

@@ -1,5 +1,5 @@
 /* campus.css: school map and watch list (#campus-root). Classes start with cp-. */
-#campus-root { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; margin-bottom: 24px; }
+#campus-root { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; margin: 40px 0 24px; }
 .cp-card { background: var(--paper); border: 2px solid var(--ink); border-radius: var(--r-lg); padding: 16px; min-width: 0; }
 .cp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .cp-head h2 { font-family: var(--head); font-size: 20px; margin: 0; letter-spacing: -.01em; }

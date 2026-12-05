@@ -1,0 +1,85 @@
+/* home.css: home page and sign-in screen (#home). Classes start with hm-. */
+#home { position: fixed; inset: 0; z-index: 50; overflow-y: auto; background: var(--ground); color: var(--ink); }
+#home[hidden] { display: none; }
+body.hm-open { overflow: hidden; }
+.hm-wrap { max-width: 1120px; margin: 0 auto; padding: 16px 24px 48px; }
+.hm-narrow { max-width: 620px; }
+.hm-bar { display: flex; justify-content: space-between; align-items: center; min-height: 56px; margin-bottom: 24px; }
+.hm-brand { display: inline-flex; align-items: center; gap: 10px; font-family: var(--head); font-weight: 800; font-size: 20px; }
+.hm-link { background: none; border: 0; padding: 8px 0; font: inherit; color: var(--ink); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; }
+
+.hm-hero { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: center; padding: 24px 0 56px; }
+.hm-eyebrow { margin: 0 0 12px; font-weight: 700; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: var(--found-ink); }
+.hm-hero h1 { font-family: var(--head); font-size: clamp(40px, 6vw, 68px); line-height: 1; letter-spacing: -.03em; margin: 0 0 20px; font-weight: 800; }
+.hm-lede { font-size: 19px; line-height: 1.5; color: var(--muted); margin: 0 0 28px; max-width: 56ch; }
+.hm-cta { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 36px; }
+.hm-cta .btn { min-height: 52px; padding: 0 22px; font-size: 17px; }
+.hm-stats { display: flex; gap: 0; margin: 0; border: 2px solid var(--ink); border-radius: var(--r); overflow: hidden; width: fit-content; max-width: 100%; }
+.hm-stats div { padding: 10px 20px; background: var(--paper); }
+.hm-stats div + div { border-left: 2px dashed var(--ink); }
+.hm-stats div:first-child { background: var(--lost); }
+.hm-stats dt { font-size: 13px; font-weight: 700; }
+.hm-stats dd { margin: 0; font-family: var(--head); font-size: 34px; font-weight: 800; line-height: 1.1; }
+
+.hm-tags { position: relative; height: 440px; }
+.hm-tag {
+  position: absolute; width: 230px; margin: 0; background: var(--paper);
+  border: 2px solid var(--ink); border-radius: var(--r-lg); padding: 10px; box-shadow: 6px 6px 0 var(--ink);
+  animation: hm-drop 500ms var(--ease) both;
+}
+.hm-tag:nth-child(1) { top: 0; left: 4%; transform: rotate(-5deg); }
+.hm-tag:nth-child(2) { top: 90px; right: 0; transform: rotate(4deg); animation-delay: 120ms; }
+.hm-tag:nth-child(3) { top: 220px; left: 18%; transform: rotate(-1.5deg); animation-delay: 240ms; }
+.hm-tag img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r); }
+.hm-tag figcaption { display: grid; gap: 2px; padding: 8px 2px 2px; font-size: 14px; }
+.hm-tag figcaption span:last-child { color: var(--muted); }
+.hm-kind { justify-self: start; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; border: 1.5px solid var(--ink); }
+.hm-tag.lost .hm-kind { background: var(--lost); }
+.hm-tag.found .hm-kind { background: var(--found); color: #fff; border-color: var(--found); }
+@keyframes hm-drop { from { opacity: 0; translate: 0 -16px; } to { opacity: 1; translate: 0 0; } }
+
+.hm-steps ol { list-style: none; counter-reset: s; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0 0 40px; padding: 0; }
+.hm-steps li { counter-increment: s; background: var(--paper); border: 2px solid var(--ink); border-radius: var(--r-lg); padding: 20px; display: grid; gap: 6px; }
+.hm-steps li::before { content: counter(s); font-family: var(--head); font-weight: 800; font-size: 28px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--lost-soft); border: 2px solid var(--ink); margin-bottom: 6px; }
+.hm-steps b { font-family: var(--head); font-size: 20px; }
+.hm-steps span { color: var(--muted); line-height: 1.45; }
+.hm-promise { background: var(--found-soft); border: 2px solid var(--found-ink); border-radius: var(--r-lg); padding: 20px 24px; }
+.hm-promise h2 { font-family: var(--head); margin: 0 0 8px; font-size: 22px; color: var(--found-ink); }
+.hm-promise ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; line-height: 1.45; }
+.hm-foot { margin-top: 24px; text-align: center; }
+
+.hm-card { background: var(--paper); border: 2px solid var(--ink); border-radius: var(--r-lg); padding: 28px; box-shadow: 6px 6px 0 var(--ink); }
+.hm-card h1 { font-family: var(--head); font-size: 40px; margin: 0 0 8px; letter-spacing: -.02em; outline: none; }
+.hm-card h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; margin: 24px 0 10px; color: var(--muted); }
+.hm-card .hm-lede { font-size: 17px; margin-bottom: 0; }
+.hm-people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.hm-person {
+  display: flex; align-items: center; gap: 12px; text-align: left; min-height: 60px; padding: 8px 12px;
+  background: var(--ground); border: 2px solid var(--line); border-radius: var(--r); font: inherit; color: var(--ink); cursor: pointer;
+  transition: border-color 150ms, transform 150ms var(--ease);
+}
+.hm-person:hover { border-color: var(--ink); transform: translateY(-1px); }
+.hm-person small { display: block; color: var(--muted); }
+.hm-av { flex: 0 0 auto; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-family: var(--head); font-weight: 800; background: var(--lost); border: 2px solid var(--ink); }
+.hm-form { display: grid; gap: 12px; }
+.hm-form .btn { justify-self: start; }
+.hm-note { margin: 0; font-size: 14px; color: var(--muted); }
+
+.hm-out { background: none; border: 0; font: inherit; font-size: 14px; color: var(--muted); text-decoration: underline; cursor: pointer; min-height: 44px; padding: 0 4px; margin-left: 4px; }
+.hm-out[hidden] { display: none; }
+
+@media (max-width: 860px) {
+  .hm-hero { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-bottom: 32px; }
+  .hm-tags { height: 250px; }
+  .hm-tag { width: 160px; }
+  .hm-tag:nth-child(3) { display: none; }
+  .hm-steps ol { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .hm-wrap { padding: 12px 16px 40px; }
+  .hm-people { grid-template-columns: minmax(0, 1fr); }
+  .hm-card { padding: 20px; box-shadow: 4px 4px 0 var(--ink); }
+  .hm-stats div { padding: 8px 14px; }
+  .hm-out { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .hm-tag { animation: none; } .hm-person { transition: none; } }

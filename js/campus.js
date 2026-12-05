@@ -79,7 +79,7 @@
 
   function render() {
     if (!root) {
-      var after = $('#alerts-root'); if (!after) return;
+      var after = $('#board-grid'); if (!after) return;
       root = document.createElement('div'); root.id = 'campus-root';
       after.parentNode.insertBefore(root, after.nextSibling);
     }
