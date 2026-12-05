@@ -38,6 +38,8 @@ Possible matches are suggested between lost and found posts, with the reasons sh
 - **Share and print.** Every item has its own link, and a printable notice for a real notice board. The proof question is never printed.
 - **My posts, sorting and editing.** Filter to your own posts, sort by newest, oldest or missing longest, and edit a post.
 - **The office ledger.** Where and what goes missing, the return rate, average days to return, a thank-you wall and top finders. Every number is computed from the stored posts.
+- **Map of the school.** A simple plan of the school shows where things are lost (yellow dots) and found (green dots). Tap a place to filter the board to it.
+- **Watch for something.** Save a few words, such as "red umbrella", without posting. Matching finds already on the board are listed, and a new matching find brings an alert.
 - **Safety.** The chat and thank-you notes refuse phone numbers and emails, and a declined claimer gets one more try.
 
 ## Requirements covered
@@ -93,6 +95,8 @@ Plain HTML, CSS and JavaScript. No framework, no build step, no external librari
 - `js/alerts.js`, `alerts.css`: match alerts and the first-visit guide
 - `js/insights.js`, `insights.css`: the office ledger
 - `js/desk.js`, `desk.css`: lost property desk
+- `js/live.js`, `live.css`: new-post alerts and sync status
+- `js/campus.js`, `campus.css`: school map and watch list
 - `js/pwa.js`, `sw.js`, `manifest.json`: install and offline
 - `tests.html`, `js/tests.js`: browser tests
 - `js/config.js`, `supabase.sql`: shared database
