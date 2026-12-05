@@ -5,14 +5,19 @@
   var whoResolve = null;
   var fMine = false, fSort = 'new';
   var editId = null, draftTimer = null;
+  var fPlace = 'all', photoColour = '', downOn = null;
 
   window.App = { render: render, openItem: openItem, askWho: askWho };
 
   function first(name) { return String(name || 'Someone').split(' ')[0]; }
   function me() { return Store.me(); }
+  /* Hidden by the desk, or reported by two or more people: never listed or counted. */
+  function visible(i) { return !!i && i.hidden !== true && (i.flags || []).length < 2; }
+  function isoOf(ms) { var d = new Date(ms); return new Date(ms - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+  function fresh(i) { return Math.max(i.created || 0, i.bumpedAt || 0); }
   function active() {
-    return Store.items.all().filter(function (i) { return i.status === 'active'; })
-      .sort(function (a, b) { return (b.created || 0) - (a.created || 0); });
+    return Store.items.all().filter(function (i) { return i.status === 'active' && visible(i); })
+      .sort(function (a, b) { return fresh(b) - fresh(a); });
   }
 
   /* ---------- who are you ---------- */
@@ -51,6 +56,14 @@
       try { history.replaceState(null, '', location.pathname + location.search); } catch (err) { location.hash = ''; }
     }
   }, true);
+  /* A click on the backdrop (outside the dialog box) closes it. */
+  document.addEventListener('mousedown', function (e) { downOn = e.target; }, true);
+  document.addEventListener('click', function (e) {
+    var d = $('#dialog');
+    if (!d || !d.open || e.target !== d || (downOn && downOn !== d)) return;
+    var r = d.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) UI.closeDialog();
+  });
 
   /* ---------- deep links ---------- */
   function hashId() { var m = /^#item=(.+)$/.exec(location.hash); if (!m) return ''; try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; } }
@@ -84,8 +97,13 @@
     var photo = it.photo
       ? '<div class="tag-photo"><img src="' + esc(it.photo) + '" alt="" loading="lazy"></div>'
       : '<div class="tag-photo none" aria-hidden="true">' + esc((it.category || '?').charAt(0)) + '</div>';
+    var bumped = '';
+    if (!returned && it.type === 'lost' && it.bumpedAt) {
+      var bn = daysBetween(isoOf(it.bumpedAt), today());
+      bumped = 'Still missing, checked ' + (bn <= 0 ? 'today' : bn === 1 ? 'yesterday' : bn + ' days ago');
+    }
     var meta = [it.place, returned ? niceDate((it.returnedAt ? new Date(it.returnedAt - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) : ''))
-      : (it.type === 'lost' && it.date && daysBetween(it.date, today()) >= 3 ? daysBetween(it.date, today()) + ' days missing' : niceDate(it.date))].filter(Boolean).join(' · ');
+      : bumped ? bumped : (it.type === 'lost' && it.date && daysBetween(it.date, today()) >= 3 ? daysBetween(it.date, today()) + ' days missing' : niceDate(it.date))].filter(Boolean).join(' · ');
     return '<button type="button" class="tag-card ' + esc(it.type) + (mine ? ' mine' : '') + '" data-open-item="' + esc(it.id) + '">' +
       photo +
       '<span class="pill ' + (returned ? 'returned' : esc(it.type)) + '">' + (returned ? 'Returned' : it.type === 'lost' ? 'Lost' : 'Found') + '</span>' +
@@ -97,7 +115,8 @@
 
   /* ---------- board ---------- */
   function renderHead() {
-    var all = Store.items.all();
+    var all = Store.items.all().filter(visible);
+    if (!all.length) { $('#board-head').innerHTML = '<h1>Lost something? Found something?</h1>'; return; }
     var l = all.filter(function (i) { return i.status === 'active' && i.type === 'lost'; }).length;
     var f = all.filter(function (i) { return i.status === 'active' && i.type === 'found'; }).length;
     var r = all.filter(function (i) { return i.status === 'returned'; }).length;
@@ -115,6 +134,8 @@
     var pos = focused ? document.activeElement.selectionStart : 0;
     var cats = CATEGORIES.filter(function (c) { return active().some(function (i) { return i.category === c; }); });
     if (fCat !== 'all' && cats.indexOf(fCat) < 0) fCat = 'all';
+    var places = PLACES.filter(function (p) { return active().some(function (i) { return i.place === p; }); });
+    if (fPlace !== 'all' && places.indexOf(fPlace) < 0) fPlace = 'all';
     function chip(kind, val, label, cur) {
       return '<button type="button" class="chip' + (cur === val ? ' on' : '') + '" data-' + kind + '="' + esc(val) + '" aria-pressed="' + (cur === val) + '">' + esc(label) + '</button>';
     }
@@ -123,7 +144,10 @@
       '<div class="chips" role="group" aria-label="Type">' + chip('ftype', 'all', 'All', fType) + chip('ftype', 'lost', 'Lost', fType) + chip('ftype', 'found', 'Found', fType) +
       (me() ? '<button type="button" class="chip' + (fMine ? ' on' : '') + '" data-fmine="1" aria-pressed="' + fMine + '">My posts</button>' : '') + '</div>' +
       '<div class="chips" role="group" aria-label="Category">' + chip('fcat', 'all', 'All categories', fCat) +
-      cats.map(function (c) { return chip('fcat', c, c, fCat); }).join('') + '</div>';
+      cats.map(function (c) { return chip('fcat', c, c, fCat); }).join('') + '</div>' +
+      '<div class="chips" role="group" aria-label="Where">' + chip('fplace', 'all', 'All places', fPlace) +
+      places.map(function (p) { return chip('fplace', p, p, fPlace); }).join('') + '</div>' +
+      '<p class="muted small" id="board-count" aria-live="polite"></p>';
     if (focused) { var q = $('#board-q'); q.focus(); try { q.setSelectionRange(pos, pos); } catch (e) {} }
     if (sortFocused) $('#board-sort').focus();
   }
@@ -132,6 +156,7 @@
     var list = active().filter(function (i) {
       if (fType !== 'all' && i.type !== fType) return false;
       if (fCat !== 'all' && i.category !== fCat) return false;
+      if (fPlace !== 'all' && i.place !== fPlace) return false;
       if (fMine && !(me() && i.ownerId === me().id)) return false;
       if (q && [i.name, i.desc, i.place, i.placeNote, i.category].join(' ').toLowerCase().indexOf(q) < 0) return false;
       return true;
@@ -142,6 +167,15 @@
       return String(a.date || '') < String(b.date || '') ? -1 : String(a.date || '') > String(b.date || '') ? 1 : 0;
     });
     var g = $('#board-grid');
+    var bc = $('#board-count');
+    var freshBoard = !Store.items.all().filter(visible).length;
+    if (bc) bc.textContent = freshBoard ? '' : list.length + (list.length === 1 ? ' item' : ' items');
+    if (freshBoard) {
+      g.innerHTML = '<div class="empty"><h3>The board is empty</h3>' +
+        '<p class="muted">Lost something, or found something? Post it here and everyone can see it.</p>' +
+        '<button class="btn primary" type="button" data-view="post">Post the first item</button></div>';
+      return;
+    }
     if (!list.length) {
       var none = !active().length;
       g.innerHTML = '<div class="empty"><h3>' + (none ? 'Nothing on the board yet' : 'No items match') + '</h3>' +
@@ -153,7 +187,7 @@
     g.innerHTML = list.map(function (i) { return cardHtml(i, false); }).join('');
   }
   function renderReturned() {
-    var list = Store.items.all().filter(function (i) { return i.status === 'returned'; })
+    var list = Store.items.all().filter(function (i) { return i.status === 'returned' && visible(i); })
       .sort(function (a, b) { return (b.returnedAt || 0) - (a.returnedAt || 0); });
     var n = list.length;
     $('#returned-root').innerHTML = '<h2>' + n + (n === 1 ? ' thing back with its owner' : ' things back with their owners') + '</h2>' +
@@ -180,13 +214,22 @@
     var m = me();
     var mine = m && it.ownerId === m.id;
     var isActive = it.status === 'active';
-    var photo = it.photo ? '<div class="detail-photo"><img src="' + esc(it.photo) + '" alt="' + esc(it.name) + '"></div>' : '';
+    var photo = it.photo ? '<div class="detail-photo" data-act="zoom" role="button" tabindex="0" aria-label="Open photo full size" title="Open photo full size" style="cursor:zoom-in"><img src="' + esc(it.photo) + '" alt="' + esc(it.name) + '"></div>' : '';
+    var canBump = isActive && mine && it.type === 'lost' && it.date && daysBetween(it.date, today()) >= 3 &&
+      !(it.bumpedAt && isoOf(it.bumpedAt) === today());
+    var report = '';
+    if (isActive && !mine) {
+      report = m && (it.flags || []).indexOf(m.id) >= 0
+        ? '<p class="muted small">You reported this listing.</p>'
+        : '<button type="button" class="link" data-act="report">Report this listing</button>';
+    }
     var where = it.place + (it.placeNote ? ', ' + it.placeNote : '');
     var acts = '';
     if (isActive && window.Claims && Claims.actionsFor) acts += Claims.actionsFor(it) || '';
     var tools = '<div class="row"><button class="btn small" type="button" data-act="copy-link">Copy link</button>' +
       (isActive ? '<button class="btn small" type="button" data-act="print">Print notice</button>' : '') +
-      (isActive && mine ? '<button class="btn small" type="button" data-act="edit">Edit</button>' : '') + '</div>';
+      (isActive && mine ? '<button class="btn small" type="button" data-act="edit">Edit</button>' : '') +
+      (canBump ? '<button class="btn small" type="button" data-act="bump">Still missing</button>' : '') + '</div>';
     if (isActive && mine) {
       acts += '<div id="own-actions" class="row"><button class="btn primary" type="button" data-act="ask-return">Mark as returned</button>' +
         '<button class="btn danger" type="button" data-act="ask-delete">Delete</button></div>';
@@ -201,11 +244,20 @@
       '<div><dt>When</dt><dd>' + esc(niceDate(it.date)) + '</dd></div>' +
       '<div><dt>Posted by</dt><dd>' + esc(first(Store.userName(it.ownerId))) + '</dd></div></dl>' +
       (it.desc ? '<p>' + esc(it.desc) + '</p>' : '') + tools +
-      (acts ? '<div class="actions">' + acts + '</div>' : '') +
+      (acts ? '<div class="actions">' + acts + '</div>' : '') + report +
       (isActive && window.Match && Match.html ? Match.html(it) || '' : '') +
       '</div>';
     UI.dialog(html);
     if (hashId() !== it.id) location.hash = '#item=' + encodeURIComponent(it.id);
+  }
+
+  function openPhoto(id) {
+    var it = Store.items.get(id);
+    if (!it || !it.photo) return;
+    UI.dialog('<div class="detail" data-id="' + esc(it.id) + '">' +
+      '<div class="row between"><button class="btn small" type="button" data-act="zoom-back">Back</button>' +
+      '<button class="btn small" type="button" data-close>Close</button></div>' +
+      '<img src="' + esc(it.photo) + '" alt="' + esc(it.name) + '" style="display:block;max-width:100%;height:auto;margin:0 auto"></div>');
   }
 
   /* ---------- print a notice ---------- */
@@ -250,6 +302,7 @@
       '<div class="field"><label for="p-date">When</label><input id="p-date" type="date" max="' + today() + '" value="' + today() + '"><div class="error" data-err="date" role="alert"></div></div>' +
       '<div class="field"><label for="p-desc">Short description</label><textarea id="p-desc" maxlength="200" rows="3" placeholder="Colour, size, marks"></textarea><div class="hint">Up to 200 characters.</div></div>' +
       '<div class="field"><label for="p-photo">Photo (optional)</label><div class="photo-drop"><input id="p-photo" type="file" accept="image/*"><img class="photo-preview" id="p-preview" alt="Photo preview" hidden></div>' +
+      '<div class="hint" id="p-colour" hidden></div>' +
       '<button type="button" class="link" id="p-remove" data-act="rm-photo" hidden>Remove photo</button><div class="error" data-err="photo" role="alert"></div></div>' +
       '<div class="proof-box" id="p-proof" hidden><div class="field"><label for="p-q">A question only the owner could answer</label>' +
       '<input id="p-q" maxlength="100" placeholder="What sticker is on the lid?" autocomplete="off">' +
@@ -267,8 +320,26 @@
     $$('.type-opt').forEach(function (l) { l.classList.toggle('on', l.classList.contains(ptype())); });
   }
   function setErr(k, msg) { var e = $('[data-err="' + k + '"]'); if (e) e.textContent = msg || ''; }
-  function setPhoto(data) {
+  function showColour() {
+    var c = $('#p-colour');
+    if (!c) return;
+    c.textContent = photoColour ? 'Main colour: ' + photoColour : '';
+    c.hidden = !photoColour;
+  }
+  function detectColour(data) {
+    if (!data || !window.Match || !Match.photoColour) return;
+    try {
+      Promise.resolve(Match.photoColour(data)).then(function (c) {
+        if (photoData !== data) return;
+        photoColour = String(c || '').toLowerCase().slice(0, 24);
+        showColour();
+      }, function () {});
+    } catch (e) {}
+  }
+  function setPhoto(data, colour) {
     photoData = data || '';
+    photoColour = photoData ? String(colour || '') : '';
+    showColour();
     var p = $('#p-preview'), rm = $('#p-remove');
     if (photoData) p.src = photoData; else p.removeAttribute('src');
     p.hidden = !photoData; rm.hidden = !photoData;
@@ -285,7 +356,9 @@
         var c = document.createElement('canvas');
         c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s));
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        setPhoto(c.toDataURL('image/jpeg', 0.7));
+        var out = c.toDataURL('image/jpeg', 0.7);
+        setPhoto(out);
+        detectColour(out);
       };
       img.onerror = function () { setErr('photo', 'That image could not be read.'); };
       img.src = fr.result;
@@ -309,7 +382,8 @@
     $('#p-name').value = it.name || ''; $('#p-cat').value = it.category || ''; $('#p-place').value = it.place || '';
     $('#p-note').value = it.placeNote || ''; $('#p-date').value = it.date || today();
     $('#p-desc').value = it.desc || ''; $('#p-q').value = it.proofQ || '';
-    setPhoto(it.photo || '');
+    setPhoto(it.photo || '', it.colour || '');
+    if (it.photo && !it.colour) detectColour(it.photo);
     syncType();
     UI.show('post');
     $('#p-name').focus();
@@ -325,7 +399,7 @@
     if (!window.Match || !Match.score || !d.name || !d.category || !d.place) { box.innerHTML = ''; return; }
     var out = [];
     Store.items.all().forEach(function (o) {
-      if (o.status !== 'active' || o.type === d.type || o.id === editId) return;
+      if (o.status !== 'active' || !visible(o) || o.type === d.type || o.id === editId) return;
       var r = d.type === 'lost' ? Match.score(d, o) : Match.score(o, d);
       if (r && r.score >= 40) out.push({ item: o, score: r.score, reasons: r.reasons || [] });
     });
@@ -364,7 +438,7 @@
         var eid = editId;
         Store.items.update(eid, {
           type: type, name: v.name, category: v.cat, place: v.place, placeNote: $('#p-note').value.trim(),
-          date: v.date, desc: $('#p-desc').value.trim(), photo: photoData, proofQ: type === 'found' ? v.q : ''
+          date: v.date, desc: $('#p-desc').value.trim(), photo: photoData, colour: photoData ? photoColour : '', proofQ: type === 'found' ? v.q : ''
         });
         UI.toast('Changes saved.');
         resetPost();
@@ -374,7 +448,7 @@
       }
       var item = Store.items.add({
         type: type, name: v.name, category: v.cat, place: v.place, placeNote: $('#p-note').value.trim(),
-        date: v.date, desc: $('#p-desc').value.trim(), photo: photoData, ownerId: user.id, status: 'active',
+        date: v.date, desc: $('#p-desc').value.trim(), photo: photoData, colour: photoData ? photoColour : '', ownerId: user.id, status: 'active',
         proofQ: type === 'found' ? v.q : ''
       });
       UI.toast(type === 'found' ? 'Found item posted.' : 'Lost item posted.');
@@ -408,18 +482,41 @@
     if (ft) { fType = ft.getAttribute('data-ftype'); renderControls(); renderGrid(); return; }
     var fc = t.closest('[data-fcat]');
     if (fc) { fCat = fc.getAttribute('data-fcat'); renderControls(); renderGrid(); return; }
+    var fp = t.closest('[data-fplace]');
+    if (fp) { fPlace = fp.getAttribute('data-fplace'); renderControls(); renderGrid(); return; }
     if (t.closest('[data-fmine]')) { fMine = !fMine; renderControls(); renderGrid(); return; }
     var a = t.closest('[data-act]');
     if (!a) { if (t.closest('#reset')) doReset(); return; }
     var act = a.getAttribute('data-act');
     var det = t.closest('.detail');
     var id = det && det.getAttribute('data-id');
-    if (act === 'clear') { fType = 'all'; fCat = 'all'; fQ = ''; fMine = false; renderControls(); renderGrid(); }
+    if (act === 'clear') { fType = 'all'; fCat = 'all'; fPlace = 'all'; fQ = ''; fMine = false; renderControls(); renderGrid(); }
     else if (act === 'copy-link' && id) copyText(itemLink(id));
     else if (act === 'print' && id) printNotice(id);
     else if (act === 'edit' && id) startEdit(id);
     else if (act === 'cancel-edit') { resetPost(); UI.show('board'); }
     else if (act === 'rm-photo') setPhoto('');
+    else if (act === 'zoom' && id) openPhoto(id);
+    else if (act === 'zoom-back' && id) openItem(id);
+    else if (act === 'bump' && id) {
+      var bi = Store.items.get(id), bm = me();
+      if (bi && bm && bi.ownerId === bm.id && bi.status === 'active' && bi.type === 'lost') {
+        Store.items.update(id, { bumpedAt: Date.now() });
+        UI.toast('Marked as still missing. It is back at the top of the board.');
+        openItem(id);
+      }
+    } else if (act === 'report' && id) {
+      askWho().then(function (user) {
+        if (!user) return;
+        var cur = Store.items.get(id);
+        if (!cur) return;
+        if (cur.ownerId === user.id) { UI.toast('This is your own post.'); return; }
+        var flags = (cur.flags || []).slice();
+        if (flags.indexOf(user.id) < 0) { flags.push(user.id); Store.items.update(id, { flags: flags }); }
+        UI.toast('Reported to the lost property desk.');
+        if (shownId() === id) { if (visible(Store.items.get(id))) openItem(id); else UI.closeDialog(); }
+      });
+    }
     else if (act === 'ask-return') {
       $('#own-actions').innerHTML = '<span>Mark this as returned? It will leave the board.</span> <button class="btn primary small" type="button" data-act="do-return">Yes, mark as returned</button> <button class="btn small" type="button" data-act="cancel-own">Cancel</button>';
     } else if (act === 'ask-delete') {
@@ -446,6 +543,25 @@
     var u = Store.users.add({ name: name, group: $('#who-group').value.trim() });
     Store.setMe(u.id);
     finishWho(u);
+  });
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if ((e.key === 'Enter' || e.key === ' ') && t && t.getAttribute && t.getAttribute('data-act') === 'zoom') { e.preventDefault(); t.click(); return; }
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    var a = document.activeElement;
+    if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
+    var d = $('#dialog');
+    if (d && d.open) return;
+    if (e.key === '/') {
+      e.preventDefault();
+      var vb = $('#view-board');
+      if (vb && vb.hidden) UI.show('board');
+      var q = $('#board-q'); if (q) q.focus();
+    } else if (e.key === 'n' || e.key === 'N') {
+      e.preventDefault();
+      UI.show('post');
+      var pn = $('#p-name'); if (pn) pn.focus();
+    }
   });
   function doReset() {
     if (!window.confirm('Reset the demo? This clears all posts and messages.')) return;

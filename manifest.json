@@ -1,0 +1,18 @@
+{
+  "name": "Finders Givers",
+  "short_name": "Finders",
+  "description": "A lost and found board where claims need proof.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f5f0",
+  "theme_color": "#f6f5f0",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

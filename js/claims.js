@@ -7,11 +7,40 @@
   function first(id) { return String(Store.userName(id)).split(' ')[0]; }
   function itemOf(t) { return Store.items.get(t.itemId); }
 
-  function hasContact(text) {
+  /* True when text looks like it carries a phone number or an email, written plainly or spelled out. */
+  function looksLikeContact(text) {
+    text = String(text == null ? '' : text);
     if (/[^\s@]+@[^\s@]+\.[^\s@]+/.test(text)) return true;
+    if (/@\s*[\w-]+\s*(\.|\bdot\b)\s*[a-z]{2,}/i.test(text)) return true;
+    if (/(\bat\b|@|\(at\)|\[at\])\s*(gmail|yahoo|outlook|hotmail|icloud|protonmail|proton|rediffmail)\b/i.test(text)) return true;
+    if (/(\bat\b|\(at\)|\[at\])\s*[\w-]+\s*(\bdot\b|\(dot\)|\[dot\])\s*[a-z]{2,}\b/i.test(text)) return true;
+    if (/\bdot\s*(com|org|net|edu)\b/i.test(text)) return true;
     var runs = text.match(/\+?\d[\d\s().-]{6,}\d/g) || [];
     return runs.some(function (r) { return r.replace(/\D/g, '').length >= 8; });
   }
+  var hasContact = looksLikeContact;
+
+  /* ---------- times ---------- */
+  function clock(ms) {
+    var d = new Date(ms), h = d.getHours(), m = d.getMinutes();
+    return (h % 12 || 12) + ':' + (m < 10 ? '0' : '') + m + (h < 12 ? ' am' : ' pm');
+  }
+  function dayKey(ms) { var d = new Date(ms); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
+  function dayLabel(ms) {
+    var now = Date.now();
+    if (dayKey(ms) === dayKey(now)) return 'Today';
+    if (dayKey(ms) === dayKey(now - 86400000)) return 'Yesterday';
+    return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  /* Another person's claim on this found item was accepted already. */
+  function takenByOther(itemId, exceptId) {
+    return Store.threads.all().some(function (x) {
+      return x.itemId === itemId && x.kind === 'claim' && x.status === 'accepted' && x.id !== exceptId;
+    });
+  }
+  var TAKEN = "Someone else's answer was accepted";
+  var filter = 'all';     // inbox filter: all | waiting | returned
 
   var QUICK = ['Is it still with you?', 'I can meet at the main gate', 'After school today works'];
   function newCode() { return String(Math.floor(Math.random() * 10000) + 10000).slice(1); }
@@ -33,6 +62,7 @@
   }
 
   function statusLine(t) {
+    if (t.status === 'pending' && t.kind === 'claim' && t.toId !== (me() && me().id) && takenByOther(t.itemId, t.id)) return TAKEN + '.';
     if (t.status === 'pending') return t.toId === (me() && me().id) ? 'Wants to claim this. Check their answer.' : 'Waiting for the finder to check your answer.';
     if (t.status === 'declined') return 'The finder said it is not a match.';
     return 'Chat is open.';
@@ -58,6 +88,10 @@
       return '<p class="muted">' + line + '</p><button type="button" class="btn small" data-view="inbox">View messages</button>';
     }
     var t = myThread(item.id);
+    if (item.type === 'found' && (!t || t.status !== 'accepted') && takenByOther(item.id, t ? t.id : '')) {
+      return '<p class="muted">' + esc(TAKEN) + '.</p>' +
+        (t ? '<button type="button" class="btn small" data-view="inbox" data-goto-thread="' + esc(t.id) + '">Open messages</button>' : '');
+    }
     if (canRetry(t)) {
       return '<p class="muted">The finder said it is not a match. You can try once more.</p>' +
         '<button type="button" class="btn found" data-claim="' + esc(item.id) + '">Try once more</button>';
@@ -83,6 +117,7 @@
       var prev = myThread(id);
       if (prev && !canRetry(prev)) { UI.toast('You already sent an answer for this one.'); return; }
       if (item.status === 'returned') { UI.toast('This item has already been returned.'); return; }
+      if (takenByOther(id, prev ? prev.id : '')) { UI.toast(TAKEN + '.'); return; }
       var q = item.proofQ || 'Describe something about it that is not in the listing.';
       UI.dialog('<div class="stack"><h2>Prove it is yours</h2>' +
         '<div class="proof-box"><p class="small muted">Question from the finder</p><p><strong>' + esc(q) + '</strong></p></div>' +
@@ -102,6 +137,7 @@
     if (!text) { err.textContent = 'Type an answer first.'; err.hidden = false; return; }
     if (hasContact(text)) { err.textContent = 'Keep contact details out. Chat here instead.'; err.hidden = false; return; }
     var prev = myThread(id);
+    if (takenByOther(id, prev ? prev.id : '')) { err.textContent = TAKEN + '.'; err.hidden = false; return; }
     if (prev) {
       if (!canRetry(prev)) { err.textContent = 'You already sent an answer for this one.'; err.hidden = false; return; }
       touch(prev, { status: 'pending', proofAnswer: text, tries: 2 });
@@ -191,11 +227,11 @@
           '<div class="row"><button type="button" class="btn found" data-accept="' + esc(t.id) + '">Accept, it is theirs</button>' +
           '<button type="button" class="btn" data-decline="' + esc(t.id) + '">Not a match</button></div></div>';
       } else {
-        html += '<p class="banner">Waiting for the finder to check your answer.</p>';
+        html += '<p class="banner">' + esc(statusLine(t)) + '</p>';
       }
     } else if (t.status === 'declined') {
       if (finder) html += '<p class="banner">You marked this as not a match.</p>';
-      else if (canRetry(t) && item && item.status !== 'returned') {
+      else if (canRetry(t) && item && item.status !== 'returned' && !takenByOther(item.id, t.id)) {
         html += '<p class="banner">The finder said it is not a match. You can try once more.</p>' +
           '<div class="row"><button type="button" class="btn found" data-claim="' + esc(item.id) + '">Try once more</button></div>';
       } else html += '<p class="banner">The finder said it was not a match.</p>';
@@ -203,10 +239,21 @@
       if (t.code && item && item.status !== 'returned' && ownerOf(t) === u.id) {
         html += '<div class="proof-box"><p>Your hand-back code: <strong>' + esc(t.code) + '</strong>. Tell it to the finder only when the item is in your hands.</p></div>';
       }
-      html += '<div class="bubbles" id="bubbles">' + (t.messages || []).map(function (m) {
-        var cls = m.by === 'system' ? 'bubble system' : m.by === u.id ? 'bubble me' : 'bubble';
-        return '<div class="' + cls + '">' + esc(m.text) + '</div>';
+      var msgs = t.messages || [], otherId = t.fromId === u.id ? t.toId : t.fromId;
+      var otherSeen = (t.seenBy && t.seenBy[otherId]) || 0, lastMine = -1, day = '';
+      msgs.forEach(function (m, i) { if (m.by === u.id) lastMine = i; });
+      html += '<div class="bubbles" id="bubbles">' + msgs.map(function (m, i) {
+        var cls = m.by === 'system' ? 'bubble system' : m.by === u.id ? 'bubble me' : 'bubble', out = '';
+        if (m.at && dayKey(m.at) !== day) { day = dayKey(m.at); out += '<div class="bubble system">' + esc(dayLabel(m.at)) + '</div>'; }
+        out += '<div class="' + cls + '">' + esc(m.text) + '</div>';
+        var meta = m.at ? clock(m.at) : '';
+        if (i === lastMine) meta += (meta ? ' &middot; ' : '') + (otherSeen > (m.at || 0) ? 'Seen' : 'Sent');
+        if (meta && m.by !== 'system') out += '<div class="' + (m.by === u.id ? 'row end ' : '') + 'muted small">' + meta + '</div>';
+        return out;
       }).join('') + '</div>';
+      html += t.reported
+        ? '<p class="muted small">This chat was reported to the lost property desk.</p>'
+        : '<div class="row end"><button type="button" class="link" data-report="' + esc(t.id) + '">Report this chat</button></div>';
     }
     return html;
   }
@@ -266,8 +313,24 @@
     if (!t) {
       openId = null; root.removeAttribute('data-tid');
       var list = mine(u).sort(function (a, b) { return (b.updatedAt || b.created || 0) - (a.updatedAt || a.created || 0); });
+      var FILTERS = [['all', 'All'], ['waiting', 'Waiting for me'], ['returned', 'Returned']];
+      var shown = list.filter(function (x) {
+        var it = itemOf(x), gone = !!it && it.status === 'returned';
+        if (filter === 'returned') return gone;
+        if (filter !== 'waiting') return true;
+        if (gone) return false;
+        if (x.status === 'pending') return x.kind === 'claim' && x.toId === u.id;
+        if (x.status !== 'accepted' || !x.messages || !x.messages.length) return false;
+        var by = x.messages[x.messages.length - 1].by;
+        return by !== u.id && by !== 'system';
+      });
       root.innerHTML = list.length
-        ? '<h2>Messages</h2><div class="thread-list">' + list.map(function (x) { return threadRow(x, u); }).join('') + '</div>'
+        ? '<h2>Messages</h2><div class="chips">' + FILTERS.map(function (f) {
+            return '<button type="button" class="chip' + (filter === f[0] ? ' on' : '') + '" data-inbox-filter="' + f[0] + '" aria-pressed="' + (filter === f[0]) + '">' + f[1] + '</button>';
+          }).join('') + '</div>' +
+          (shown.length
+            ? '<div class="thread-list">' + shown.map(function (x) { return threadRow(x, u); }).join('') + '</div>'
+            : '<p class="muted">Nothing here right now.</p>')
         : '<div class="empty"><h3>No messages yet</h3><p>When someone claims your found item, or you answer a lost item, the chat shows up here.</p>' +
           '<button type="button" class="btn primary" data-view="board">Browse the board</button></div>';
       return;
@@ -308,7 +371,15 @@
     if ((el = e.target.closest('[data-open-thread]'))) { openThread(el.dataset.openThread); return; }
     if (e.target.closest('[data-inbox-back]')) { openId = null; renderInbox(); return; }
     if (e.target.closest('[data-askwho]')) { ask(); return; }
+    if ((el = e.target.closest('[data-inbox-filter]'))) { filter = el.dataset.inboxFilter; renderInbox(); return; }
     var u = me(), t;
+    if ((el = e.target.closest('[data-report]')) && u) {
+      t = Store.threads.get(el.dataset.report);
+      if (!t || t.reported || (t.fromId !== u.id && t.toId !== u.id)) return;
+      touch(t, { reported: true, reportedBy: u.id, messages: (t.messages || []).concat([{ by: 'system', text: 'This chat was reported to the lost property desk.', at: Date.now() }]) });
+      UI.toast('Reported to the lost property desk.');
+      return;
+    }
     if ((el = e.target.closest('[data-accept]')) && u) {
       t = Store.threads.get(el.dataset.accept); if (!t) return;
       var msgs = (t.messages || []).concat([{ by: 'system', text: 'Claim accepted. Arrange the hand-back here.', at: Date.now() }]);
@@ -382,5 +453,5 @@
   Store.subscribe(renderInbox);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderInbox); else renderInbox();
 
-  window.Claims = { actionsFor: actionsFor, unreadCount: unreadCount, renderInbox: renderInbox };
+  window.Claims = { actionsFor: actionsFor, unreadCount: unreadCount, renderInbox: renderInbox, looksLikeContact: looksLikeContact };
 })();
