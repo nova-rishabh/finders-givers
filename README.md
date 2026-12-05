@@ -12,7 +12,12 @@ Anyone can look at a found calculator and say "that's mine". Most lost and found
 
 ## See it in 30 seconds
 
-Open the live link and press "See how a hand-back works" under the headline. It walks through a full claim in five steps without changing the shared board.
+1. Open the live link. The home page shows what the board is for.
+2. Press "Sign in" and pick a demo student, such as Aanya.
+3. On the board, press "See how a hand-back works". It walks through a full claim in five steps without changing the shared board.
+4. To try it for real, open a second tab, sign in as Mateo, and claim Aanya's found keys with the answer to the proof question.
+
+The staff desk (footer link) opens with the demo code 2026.
 
 ## Screenshots
 
