@@ -4,6 +4,20 @@
   var ME = 'lostfound-me', GUEST = 'lostfound-guest';
   var el, mode = 'home';
 
+  var deferred = null;
+  var standalone = window.matchMedia && matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; if (el && !el.hidden) { el._html = ''; show(); } });
+  window.addEventListener('appinstalled', function () { deferred = null; UI.toast('Installed. Open Finders Givers from your home screen.'); if (el && !el.hidden) { el._html = ''; show(); } });
+  function installBtn() {
+    if (standalone) return '';
+    if (deferred || ios) return '<button type="button" class="btn hm-install" data-hm="install">Install the app</button>';
+    return '';
+  }
+  function installNow() {
+    if (deferred) { deferred.prompt(); deferred.userChoice.then(function () { deferred = null; el._html = ''; show(); }); return; }
+    UI.toast('On iPhone: tap Share, then Add to Home Screen.');
+  }
   function signedIn() { return !!Store.me(); }
   function counts() {
     var all = Store.items.all().filter(function (i) { return !i.hidden && (i.flags || []).length < 2; });
@@ -20,6 +34,25 @@
     }).join('');
   }
 
+  function feature(path, title, text) {
+    return '<article class="hm-feat hm-reveal"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg><h3>' + title + '</h3><p>' + text + '</p></article>';
+  }
+  function animate() {
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var items = el.querySelectorAll('.hm-reveal');
+    if (reduce || !('IntersectionObserver' in window)) { items.forEach(function (x) { x.classList.add('in'); }); return; }
+    var heard = false;
+    setTimeout(function () { if (!heard) items.forEach(function (x) { x.classList.add('in'); }); }, 1500);
+    var io = new IntersectionObserver(function (es) {
+      heard = true;
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { threshold: 0.15 });
+    items.forEach(function (x, i) { x.style.transitionDelay = (i % 3) * 80 + 'ms'; io.observe(x); });
+    el.querySelectorAll('dd[data-n]').forEach(function (d) {
+      var n = +d.getAttribute('data-n'), t0 = performance.now();
+      (function tick(t) { var k = Math.min(1, (t - t0) / 800); d.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); })(t0);
+    });
+  }
   function homeHtml() {
     var c = counts();
     return '<div class="hm-wrap">' +
@@ -30,15 +63,34 @@
         '<h1>Lost it at school? Someone may have already found it.</h1>' +
         '<p class="hm-lede">Post what you lost or found, see possible matches, and get it back through a private chat. No phone numbers on show, and a claim needs proof.</p>' +
         '<div class="hm-cta"><button type="button" class="btn primary" data-hm="signin">Sign in to post or claim</button>' +
-        '<button type="button" class="btn" data-hm="guest">Look around first</button></div>' +
-        '<dl class="hm-stats"><div><dt>Lost now</dt><dd>' + c.lost + '</dd></div><div><dt>Found now</dt><dd>' + c.found + '</dd></div><div><dt>Handed back</dt><dd>' + c.returned + '</dd></div></dl>' +
+        '<button type="button" class="btn" data-hm="guest">Look around first</button>' + installBtn() + '</div>' +
+        '<dl class="hm-stats"><div><dt>Lost now</dt><dd data-n="' + c.lost + '">' + c.lost + '</dd></div><div><dt>Found now</dt><dd data-n="' + c.found + '">' + c.found + '</dd></div><div><dt>Handed back</dt><dd data-n="' + c.returned + '">' + c.returned + '</dd></div></dl>' +
       '</div><div class="hm-tags" aria-hidden="true">' + previews() + '</div></section>' +
       '<section class="hm-steps" aria-label="How it works"><ol>' +
         '<li><b>Post it</b><span>Name, category, where and when. Add a photo if you have one.</span></li>' +
         '<li><b>Prove it</b><span>The finder sets a question only the real owner can answer, like "What sticker is on the lid?"</span></li>' +
         '<li><b>Hand it back</b><span>Chat in the app, meet at school, and confirm with a 4-digit code. It leaves the board.</span></li>' +
       '</ol></section>' +
-      '<section class="hm-promise"><h2>Safe for students</h2><ul>' +
+      '<section class="hm-why"><p class="hm-eyebrow hm-reveal">Why it works</p><h2 class="hm-h2 hm-reveal">Built for the way things really go missing at school.</h2><div class="hm-grid">' +
+        feature('M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z', 'Proof before hand-back', 'Saying "that is mine" is not enough. The owner answers a question only they could know.') +
+        feature('M4 5h16v11H9l-5 4z', 'Private chat', 'Finder and owner talk inside the app. Phone numbers and emails are blocked in every message.') +
+        feature('M5 12l4 4 10-10', 'Possible matches', 'A lost bottle and a found bottle in the same canteen get suggested to each other, with the reasons shown.') +
+        feature('M3 6h18M3 12h18M3 18h18', 'Map of the school', 'See where things go missing most, and filter the board to one place with a tap.') +
+        feature('M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4', 'Live on every device', 'A post on one phone appears on every other screen within seconds.') +
+        feature('M12 3v12M7 10l5 5 5-5M5 21h14', 'Works like an app', 'Install it to the home screen. It opens full screen and keeps working when the signal drops.') +
+      '</div></section>' +
+      '<section class="hm-story"><div class="hm-story-copy hm-reveal"><p class="hm-eyebrow">A hand-back, start to finish</p><h2 class="hm-h2">From "has anyone seen my bottle?" to back in your bag.</h2>' +
+        '<p class="hm-lede">Mateo found a blue bottle in the canteen. Aanya lost one. The board matched them, she proved it with the sticker on the lid, and a 4-digit code closed it.</p></div>' +
+        '<div class="hm-chat" aria-hidden="true">' +
+          '<div class="hm-msg sys hm-reveal">Possible match: Blue bottle with dents</div>' +
+          '<div class="hm-msg them hm-reveal">What sticker is on the lid?</div>' +
+          '<div class="hm-msg me hm-reveal">A yellow star</div>' +
+          '<div class="hm-msg them hm-reveal">That is it. Canteen at lunch?</div>' +
+          '<div class="hm-msg sys ok hm-reveal">Code 4821 entered. Returned.</div>' +
+        '</div></section>' +
+      '<section class="hm-band hm-reveal"><h2>Lost something today?</h2><p>It takes under a minute to post, and nobody sees your number.</p>' +
+        '<div class="hm-cta"><button type="button" class="btn lost" data-hm="signin">Sign in and post it</button><button type="button" class="btn" data-hm="guest">Browse the board</button></div></section>' +
+      '<section class="hm-promise hm-reveal"><h2>Safe for students</h2><ul>' +
         '<li>No phone number or email field anywhere, and the chat blocks them.</li>' +
         '<li>Only the finder sees a claimer\'s answer.</li>' +
         '<li>Anyone can report a listing or a chat to the lost property desk.</li>' +
@@ -79,6 +131,7 @@
     if (same) return;
     el.innerHTML = html;
     el.hidden = false; document.body.classList.add('hm-open'); el.scrollTop = 0;
+    if (mode !== 'signin') animate();
     var f = mode === 'signin' ? el.querySelector('h1') : null; if (f) { f.tabIndex = -1; f.focus(); }
   }
   function hide() { if (el) el.hidden = true; document.body.classList.remove('hm-open'); }
@@ -104,6 +157,7 @@
       if (a === 'signin') show('signin');
       else if (a === 'home') show('home');
       else if (a === 'guest') { sessionStorage.setItem(GUEST, '1'); enter('board'); }
+      else if (a === 'install') installNow();
       else if (a === 'desk') { sessionStorage.setItem(GUEST, '1'); enter('desk'); }
       return;
     }

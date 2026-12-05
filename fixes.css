@@ -1,0 +1,5 @@
+/* Layout fixes (no colour/font changes) */
+input[type=file]{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+@media (min-width:700px) and (max-width:1000px){
+  .me-chip{max-width:none;overflow:visible;text-overflow:clip;white-space:nowrap;flex:none}
+}
