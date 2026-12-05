@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Finders Givers: lost and found board</title>
+<meta name="description" content="A school lost and found board. Post a lost or found item, browse listings, prove an item is yours with a question only the owner can answer, and chat privately to hand it back. No phone numbers or emails.">
+<meta name="theme-color" content="#f6f5f0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:wght@500;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 4h14l6 6v18H6z' fill='%23f2b705' stroke='%231b1a17' stroke-width='2'/%3E%3Ccircle cx='12' cy='10' r='2.5' fill='%23f6f5f0' stroke='%231b1a17' stroke-width='1.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="alerts.css">
+<link rel="stylesheet" href="insights.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="#board" data-view="board">
+    <svg class="brand-mark" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 3h13l7 7v19H6z" fill="#f2b705" stroke="#1b1a17" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9.5" r="2.5" fill="#f6f5f0" stroke="#1b1a17" stroke-width="1.5"/><path d="M11 18h10M11 23h6" stroke="#1b1a17" stroke-width="2" stroke-linecap="round"/></svg>
+    <span class="brand-name">Finders Givers</span>
+  </a>
+  <nav class="tabs" aria-label="Main">
+    <button type="button" class="tab" data-view="board">
+      <svg class="tab-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span>Board</span>
+    </button>
+    <button type="button" class="tab" data-view="post">
+      <svg class="tab-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+      <span>Post</span>
+    </button>
+    <button type="button" class="tab" data-view="inbox">
+      <svg class="tab-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>
+      <span>Messages</span>
+      <span id="inbox-badge" class="badge" hidden></span>
+    </button>
+    <button type="button" class="tab" data-view="returned">
+      <svg class="tab-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>
+      <span>Returned</span>
+    </button>
+  </nav>
+  <button type="button" id="me-chip" class="me-chip">Who are you?</button>
+</header>
+
+<main id="main">
+  <section class="view" id="view-board">
+    <div id="board-head"></div>
+    <div id="alerts-root"></div>
+    <div id="board-controls"></div>
+    <div id="board-grid"></div>
+  </section>
+  <section class="view" id="view-post" hidden>
+    <div id="post-root"></div>
+  </section>
+  <section class="view" id="view-inbox" hidden>
+    <div id="inbox-root"></div>
+  </section>
+  <section class="view" id="view-returned" hidden>
+    <div id="returned-root"></div>
+    <div id="insights-root"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span id="sample-note" hidden>Showing sample listings.</span>
+  <button type="button" class="link" id="reset">Reset demo</button>
+</footer>
+
+<dialog id="dialog">
+  <div id="dialog-body"></div>
+</dialog>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script src="js/data.js"></script>
+<script src="js/match.js"></script>
+<script src="js/claims.js"></script>
+<script src="js/app.js"></script>
+<script src="js/alerts.js"></script>
+<script src="js/insights.js"></script>
+</body>
+</html>

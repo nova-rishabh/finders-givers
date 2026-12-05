@@ -1,0 +1,77 @@
+/* insights.css: the ledger under the Returned list. Classes start with in-. */
+.in-sheet {
+  margin-top: 48px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--ink);
+  border-radius: var(--r);
+  padding: 24px;
+  color: var(--ink);
+  font-family: var(--body);
+}
+.in-title { font-family: var(--head); font-size: 24px; line-height: 1.2; margin: 0 0 24px; }
+.in-h { font-family: var(--head); font-size: 18px; line-height: 1.3; margin: 0 0 4px; }
+.in-lead { margin: 0 0 12px; color: var(--muted); font-size: 16px; }
+
+/* Charts: two columns, the second narrower */
+.in-charts { display: grid; grid-template-columns: 3fr 2fr; gap: 32px; }
+.in-rows { list-style: none; margin: 12px 0 0; padding: 0; border-top: 2px solid var(--line-strong); }
+.in-row {
+  display: grid; grid-template-columns: 96px 1fr 32px; align-items: center; gap: 12px;
+  padding: 8px 0; border-bottom: 1px solid var(--line);
+}
+.in-label { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.in-track { display: block; height: 16px; }
+.in-bar {
+  display: block; height: 100%; background: var(--lost);
+  border: 1px solid var(--ink); border-radius: 4px; transform-origin: left center;
+}
+.in-cats .in-bar { background: var(--ink); height: 8px; margin-top: 4px; }
+.in-cats .in-row { padding: 4px 0; }
+.in-n { text-align: right; font-family: var(--head); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Figures: one totals line, split by vertical rules */
+.in-figs {
+  display: flex; flex-wrap: wrap; margin-top: 32px;
+  border-top: 2px solid var(--line-strong); border-bottom: 2px solid var(--line-strong);
+}
+.in-fig { flex: 1 1 0; min-width: 0; padding: 16px 16px 16px 0; }
+.in-fig + .in-fig { padding-left: 16px; border-left: 1px solid var(--line); }
+.in-fig b { display: block; font-family: var(--head); font-size: 32px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.in-fig:first-child b { color: var(--found-ink); font-size: 48px; }
+.in-fig span { display: block; margin-top: 4px; color: var(--muted); font-size: 16px; }
+
+/* People: notes on the left, finders list on the right */
+.in-people { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 32px; margin-top: 32px; }
+.in-notes { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 16px; }
+.in-note {
+  flex: 1 1 200px; max-width: 320px; padding: 12px 16px;
+  background: var(--lost-soft); border-radius: 4px;
+  transform: rotate(-1deg);
+}
+.in-note:nth-child(even) { background: var(--found-soft); transform: rotate(1deg); }
+.in-note p { margin: 0; }
+.in-note-text { font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+.in-note-for { margin-top: 8px; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.in-note-who { margin-top: 4px; font-size: 14px; font-weight: 700; }
+
+.in-finder-list { list-style: none; margin: 12px 0 0; padding: 0; border-top: 2px solid var(--line-strong); }
+.in-finder { display: flex; align-items: baseline; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.in-rank { width: 24px; font-family: var(--head); font-weight: 700; color: var(--stamp); }
+.in-finder-name { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.in-finder:first-child .in-finder-name { font-family: var(--head); font-size: 18px; }
+.in-finder-n { color: var(--muted); font-size: 14px; white-space: nowrap; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .in-grow .in-bar { animation: in-grow 400ms ease-out both; }
+}
+@keyframes in-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+@media (max-width: 720px) {
+  .in-sheet { padding: 16px; margin-top: 32px; }
+  .in-charts { grid-template-columns: 1fr; gap: 24px; }
+  .in-figs { display: block; }
+  .in-fig, .in-fig + .in-fig { padding: 12px 0; border-left: 0; }
+  .in-fig + .in-fig { border-top: 1px solid var(--line); }
+  .in-note { max-width: none; }
+}
