@@ -29,8 +29,8 @@
       return '<button type="button" class="who-opt" data-who="' + esc(u.id) + '"' + (cur && cur.id === u.id ? ' aria-current="true"' : '') + '>' +
         '<b>' + esc(u.name) + '</b>' + (u.group ? ' <span class="muted small">' + esc(u.group) + '</span>' : '') + '</button>';
     }).join('');
-    return '<div class="stack"><h2>Who are you?</h2>' +
-      '<p class="muted">No login. Pick your name, or add yourself. Open a second tab to try the other side.</p>' +
+    return '<div class="stack"><h2>' + (cur ? 'Switch person' : 'Sign in to continue') + '</h2>' +
+      '<p class="muted">Pick a demo student, or make your profile below. Open a second tab as someone else to try the other side.</p>' +
       (list ? '<div class="who-list">' + list + '</div>' : '') +
       '<form id="who-form" class="stack" novalidate><h3>' + (list ? 'Not on the list?' : 'Add yourself') + '</h3>' +
       '<div class="field"><label for="who-name">Your name</label><input id="who-name" maxlength="30" autocomplete="off"><div class="error" id="who-err" role="alert"></div></div>' +
@@ -201,7 +201,7 @@
   function render() {
     renderHead(); renderControls(); renderGrid(); renderReturned();
     var m = me();
-    $('#me-chip').textContent = m ? 'You: ' + m.name : 'Who are you?';
+    $('#me-chip').textContent = m ? 'You: ' + m.name : 'Sign in';
     var n = (window.Claims && Claims.unreadCount) ? Claims.unreadCount() : 0;
     var b = $('#inbox-badge');
     if (b) { b.textContent = n; b.hidden = !n; }

@@ -328,8 +328,8 @@
     var u = me();
     if (!u) {
       openId = null; root.removeAttribute('data-tid');
-      root.innerHTML = '<div class="empty"><h3>Who are you?</h3><p>Pick your name to see your messages.</p>' +
-        '<button type="button" class="btn primary" data-askwho>Choose who you are</button></div>';
+      root.innerHTML = '<div class="empty"><h3>Sign in to see your messages</h3><p>Your chats with finders and owners show up here.</p>' +
+        '<button type="button" class="btn primary" data-askwho>Sign in</button></div>';
       return;
     }
     var t = openId && Store.threads.get(openId);
