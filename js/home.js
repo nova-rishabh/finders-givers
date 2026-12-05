@@ -43,7 +43,10 @@
         '<li>Only the finder sees a claimer\'s answer.</li>' +
         '<li>Anyone can report a listing or a chat to the lost property desk.</li>' +
       '</ul></section>' +
-      '<footer class="hm-foot"><button type="button" class="hm-link" data-hm="desk">Lost property desk (staff)</button></footer></div>';
+      '<footer class="hm-foot"><button type="button" class="hm-link" data-hm="desk">Lost property desk (staff)</button>' +
+        '<a class="hm-link" href="tests.html">Tests</a>' +
+        '<a class="hm-link" href="https://github.com/nova-rishabh/finders-givers" target="_blank" rel="noopener">Source code</a>' +
+        '<p class="hm-made">Made for NYPO 2026, Junior Track.</p></footer></div>';
   }
 
   function signinHtml() {
