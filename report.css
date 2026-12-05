@@ -1,0 +1,25 @@
+/* report.css: school report (#report-root). Classes start with rp-. */
+.rp-card { background: var(--paper); border: 2px solid var(--ink); border-radius: var(--r-lg); box-shadow: 4px 4px 0 var(--ink); padding: 20px; margin-top: 24px; }
+.rp-title { font-family: var(--head); font-size: 24px; margin: 0; }
+.rp-sub { margin: 4px 0 16px; color: var(--muted); }
+.rp-chart { border: 2px solid var(--line); border-radius: var(--r); padding: 12px 12px 8px; background: var(--paper); }
+.rp-bars { display: flex; gap: 4px; align-items: flex-end; height: 120px; border-bottom: 2px solid var(--ink); }
+.rp-col { flex: 1 1 0; min-width: 0; height: 100%; }
+.rp-pair { display: flex; gap: 1px; align-items: flex-end; height: 100%; }
+.rp-bar { flex: 1 1 0; min-width: 0; display: block; border-radius: 3px 3px 0 0; }
+.rp-bar-lost { background: var(--lost); }
+.rp-bar-found { background: var(--found); }
+.rp-axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; color: var(--muted); }
+.rp-legend { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.rp-key { width: 12px; height: 12px; border-radius: 3px; display: inline-block; margin-left: 8px; }
+.rp-key:first-child { margin-left: 0; }
+.rp-key-lost { background: var(--lost); }
+.rp-key-found { background: var(--found); }
+.rp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
+.rp-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-top: 16px; }
+.rp-tile { border: 2px solid var(--ink); border-radius: var(--r); padding: 12px; min-width: 0; background: var(--paper); }
+.rp-tile:nth-child(odd) { background: var(--lost-soft); }
+.rp-tile:nth-child(even) { background: var(--found-soft); }
+.rp-num { font-family: var(--head); font-weight: 700; font-size: 28px; line-height: 1.1; overflow-wrap: anywhere; }
+.rp-label { font-weight: 600; margin-top: 4px; }
+.rp-note { font-size: 13px; color: var(--muted); margin-top: 2px; }

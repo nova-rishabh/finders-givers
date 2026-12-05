@@ -1,0 +1,36 @@
+/* badges.css: finder badges and class leaderboard (#badges-root). Classes start with bg-. */
+#badges-root { min-width: 0; }
+.bg-card {
+  margin-top: 24px; padding: 20px; min-width: 0;
+  background: var(--paper); color: var(--ink);
+  border: 2px solid var(--ink); border-radius: var(--r-lg);
+  box-shadow: 4px 4px 0 var(--ink);
+  font-family: var(--body);
+}
+.bg-h { margin: 0; font-family: var(--head); font-size: 1.35rem; line-height: 1.15; }
+.bg-lead { margin: 4px 0 16px; color: var(--muted); }
+.bg-signin, .bg-empty { margin: 0; padding: 12px 14px; background: var(--lost-soft); border: 1px solid var(--line); border-radius: var(--r); }
+.bg-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.bg-chip {
+  display: flex; align-items: center; gap: 10px; max-width: 100%;
+  padding: 8px 14px 8px 10px; border-radius: 999px; border: 1.5px solid var(--ink);
+}
+.bg-ico { flex: none; padding: 5px; box-sizing: content-box; width: 22px; height: 22px; border-radius: 50%; background: var(--paper); border: 1.5px solid currentColor; }
+.bg-chip-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.bg-chip-text b { font-family: var(--head); font-size: .95rem; }
+.bg-chip-text span { font-size: .8rem; }
+.bg-on { background: var(--found-soft); color: var(--found-ink); }
+.bg-on .bg-ico { background: var(--lost); color: var(--ink); border-color: var(--ink); }
+.bg-off { background: var(--returned-soft); color: var(--muted); border-color: var(--line); border-style: dashed; }
+.bg-rows { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+.bg-row { display: grid; grid-template-columns: 22px minmax(70px, 110px) 1fr 28px; align-items: center; gap: 10px; }
+.bg-rank { font-family: var(--head); font-weight: 700; color: var(--muted); }
+.bg-label { overflow-wrap: anywhere; font-weight: 600; }
+.bg-track { height: 14px; background: var(--returned-soft); border-radius: 999px; overflow: hidden; }
+.bg-bar { display: block; height: 100%; background: var(--found); border-radius: 999px; }
+.bg-n { text-align: right; font-family: var(--head); font-weight: 700; }
+@media (max-width: 480px) {
+  .bg-card { padding: 16px; }
+  .bg-list { flex-direction: column; }
+  .bg-chip { border-radius: 24px; }
+}
