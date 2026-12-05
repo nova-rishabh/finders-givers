@@ -55,9 +55,7 @@ dialog::backdrop { background: rgba(27,26,23,.55); background-image: radial-grad
   dialog { box-shadow: 5px 5px 0 var(--ink); }
   #dialog-body { padding: 20px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .tab, .chip, .me-chip, .tag-card, input, select, textarea { transition: none !important; }
-}
+
 
 /* restore the search icon that the generic input background shorthand was overriding */
 input.search {

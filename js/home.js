@@ -38,7 +38,7 @@
     return '<article class="hm-feat hm-reveal"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg><h3>' + title + '</h3><p>' + text + '</p></article>';
   }
   function animate() {
-    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var reduce = false;
     var items = el.querySelectorAll('.hm-reveal');
     if (reduce || !('IntersectionObserver' in window)) { items.forEach(function (x) { x.classList.add('in'); }); return; }
     var heard = false;

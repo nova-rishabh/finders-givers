@@ -26,6 +26,6 @@
 .dm-nav .btn { flex: 1 1 120px; }
 .dm-nav .btn[disabled] { opacity: .5; }
 
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce) and (max-width: 0px) {
   .dm-step.dm-in { animation: none; }
 }

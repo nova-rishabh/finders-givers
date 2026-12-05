@@ -86,7 +86,7 @@ body.hm-open { overflow: hidden; }
   .hm-stats div { padding: 8px 14px; }
   .hm-out { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .hm-tag { animation: none; } .hm-person { transition: none; } }
+
 
 /* Longer home page: features, story, band, motion */
 .hm-tag:nth-child(1) { animation: hm-drop 500ms var(--ease) both, hm-float 5s ease-in-out 700ms infinite; }
@@ -143,7 +143,4 @@ body.hm-open { overflow: hidden; }
   .hm-chat { padding: 16px; box-shadow: 4px 4px 0 var(--found); }
   .hm-why { padding-top: 40px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .hm-tag, .hm-hero h1, .hm-hero .hm-lede, .hm-hero .hm-cta, .hm-hero .hm-stats { animation: none !important; }
-  .hm-reveal { opacity: 1; translate: none; transition: none; }
-}
+

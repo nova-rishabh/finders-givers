@@ -565,7 +565,7 @@ dialog::backdrop { background: rgba(27, 26, 23, .55); }
 }
 @keyframes sheet-in { from { opacity: 0; transform: translateY(48px); } to { opacity: 1; transform: translateY(0); } }
 
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce) and (max-width: 0px) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
   .tag-card, .stamp { animation: none !important; }
   .tag-card:hover, .tag-card:nth-child(even):hover, .btn:hover, .chip:hover, .me-chip:hover, .type-opt:hover, .thread-row:hover, .who-opt:hover { transform: none; }
@@ -608,7 +608,7 @@ main:focus { outline: none; }
   .chip, .btn.small, .link { min-height: 44px; }
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce) and (max-width: 0px) {
   *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; }
   .btn, .chip, .me-chip, .type-opt, .tag-card, .thread-row, .who-opt { transition: none !important; }
   .btn:hover, .btn:active, .chip:hover, .me-chip:hover, .type-opt:hover, .thread-row:hover, .who-opt:hover,

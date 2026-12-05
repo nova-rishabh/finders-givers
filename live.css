@@ -5,7 +5,7 @@
   padding: 2px 8px; border-radius: 8px; pointer-events: none;
 }
 @keyframes lv-lift { 0% { transform: translateY(0); } 40% { transform: translateY(-4px); } 100% { transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) { .lv-new { animation: none; } }
+@media (prefers-reduced-motion: reduce) and (max-width: 0px) { .lv-new { animation: none; } }
 .lv-status { display: inline-flex; align-items: center; gap: 8px; margin-left: 12px; font-size: 14px; }
 .lv-dot { width: 8px; height: 8px; border-radius: 50%; background: #6b6b6b; flex: none; }
 .lv-status.is-live .lv-dot { background: #1f6b4a; }

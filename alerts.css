@@ -69,6 +69,6 @@
   .al-actions .btn { flex: 1; }
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce) and (max-width: 0px) {
   .al-row, .al-guide { animation: none; }
 }
