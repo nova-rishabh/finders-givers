@@ -1,6 +1,6 @@
 /* sw.js: offline support. Network first for everything same-origin, so fresh code always wins
    when there is a connection. The cache is only a fallback for when the network fails. */
-var CACHE = 'finders-givers-v7';
+var CACHE = 'finders-givers-v8';
 
 self.addEventListener('install', function () { self.skipWaiting(); });
 

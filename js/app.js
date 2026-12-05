@@ -35,7 +35,8 @@
       '<form id="who-form" class="stack" novalidate><h3>' + (list ? 'Not on the list?' : 'Add yourself') + '</h3>' +
       '<div class="field"><label for="who-name">Your name</label><input id="who-name" maxlength="30" autocomplete="off"><div class="error" id="who-err" role="alert"></div></div>' +
       '<div class="field"><label for="who-group">Class or group (optional)</label><input id="who-group" maxlength="30" placeholder="Class 9B" autocomplete="off"></div>' +
-      '<div class="row end"><button type="button" class="btn" data-close>Cancel</button><button class="btn primary" type="submit">Continue</button></div></form></div>';
+      '<div class="row end"><button type="button" class="btn" data-close>Cancel</button><button class="btn primary" type="submit">Continue</button></div></form>' +
+      (cur ? '<div class="row"><button type="button" class="btn danger small" data-hm-out>Sign out of ' + esc(cur.name) + '</button></div>' : '') + '</div>';
   }
   function openPicker() { UI.dialog(whoHtml()); }
   function finishWho(user) {

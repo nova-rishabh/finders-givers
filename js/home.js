@@ -106,7 +106,7 @@
     }
     var w = e.target.closest('[data-hm-who]');
     if (w) { Store.setMe(w.getAttribute('data-hm-who')); enter('board'); UI.toast('Signed in as ' + Store.userName(w.getAttribute('data-hm-who')) + '.'); return; }
-    if (e.target.closest('#hm-out')) signOut();
+    if (e.target.closest('#hm-out, [data-hm-out]')) { UI.closeDialog(); signOut(); }
   });
   document.addEventListener('submit', function (e) {
     if (e.target.id !== 'hm-form') return;
