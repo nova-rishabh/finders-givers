@@ -1,0 +1,66 @@
+/* polish-app.css: visual polish for the board and app screens. */
+body {
+  background-color: var(--ground);
+  background-image: radial-gradient(rgba(27,26,23,.09) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+}
+.top { box-shadow: 0 4px 0 rgba(27,26,23,.07), 0 10px 18px -12px rgba(27,26,23,.25); }
+.brand { letter-spacing: -0.02em; }
+.tab { transition: background-color 150ms var(--ease), color 150ms var(--ease), box-shadow 150ms var(--ease); }
+@media (min-width: 768px) {
+  .tab { border: 2px solid transparent; border-radius: 999px; }
+  .tab.on, .tab.active, .tab[aria-selected="true"], .tab[aria-current] {
+    background: var(--lost); border-color: var(--ink); box-shadow: 2px 2px 0 var(--ink);
+  }
+}
+.me-chip { box-shadow: 2px 2px 0 var(--ink); transition: transform 150ms var(--ease), box-shadow 150ms var(--ease); }
+.me-chip:hover { box-shadow: 3px 4px 0 var(--ink); }
+
+/* search + inputs */
+input[type="text"], input[type="search"], input[type="date"], input[type="number"], input:not([type]),
+select, textarea { box-shadow: 2px 2px 0 rgba(27,26,23,.9); transition: box-shadow 150ms var(--ease), background-color 150ms var(--ease); }
+input:focus, select:focus, textarea:focus {
+  outline: 3px solid var(--lost); outline-offset: 2px; box-shadow: 4px 4px 0 var(--ink); background-color: #fff;
+}
+.field label, .field > .label { letter-spacing: .01em; }
+
+/* chips */
+.chip { box-shadow: 2px 2px 0 var(--ink); transition: transform 150ms var(--ease), box-shadow 150ms var(--ease), background-color 150ms var(--ease); }
+.chip:hover { box-shadow: 3px 4px 0 var(--ink); }
+.chip:active { transform: translateY(1px); box-shadow: 1px 1px 0 var(--ink); }
+.chip.on { background: var(--ink); color: #fff; box-shadow: 2px 2px 0 var(--lost); }
+
+/* panels */
+.cp-card, .al-row { box-shadow: 4px 4px 0 var(--ink); }
+.cp-card { border-radius: var(--r-lg); }
+.view { gap: 28px; }
+#board-head h1 { letter-spacing: -0.025em; }
+
+/* cards: clip-path clips shadows, so lift with a drop-shadow on the grid item wrapper */
+.tag-card { transition: transform 180ms var(--ease), filter 180ms var(--ease); filter: drop-shadow(3px 4px 0 rgba(27,26,23,.18)); }
+@media (hover: hover) {
+  .tag-card:hover { filter: drop-shadow(5px 8px 0 rgba(27,26,23,.28)); }
+}
+.tag-photo { border-radius: var(--r); }
+
+/* dialog */
+dialog { box-shadow: 8px 8px 0 var(--ink); }
+dialog::backdrop { background: rgba(27,26,23,.55); background-image: radial-gradient(rgba(255,255,255,.08) 1px, transparent 1.4px); background-size: 20px 20px; }
+#dialog-body { padding: 28px; }
+
+.foot { background: var(--paper); border-top: 2px solid var(--ink); }
+
+@media (max-width: 639px) {
+  .cp-card, .al-row { box-shadow: 3px 3px 0 var(--ink); }
+  dialog { box-shadow: 5px 5px 0 var(--ink); }
+  #dialog-body { padding: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab, .chip, .me-chip, .tag-card, input, select, textarea { transition: none !important; }
+}
+
+/* restore the search icon that the generic input background shorthand was overriding */
+input.search {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%231b1a17' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: 16px 50%; background-size: 20px;
+}
