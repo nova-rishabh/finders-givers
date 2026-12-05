@@ -53,7 +53,21 @@
           var list = state[row.kind]; if (!list) return;
           var i = list.findIndex(function (x) { return x.id === row.id; });
           if (row.data && row.data._deleted) { if (i >= 0) list.splice(i, 1); }
-          else if (i >= 0) list[i] = row.data; else list.push(row.data);
+          else if (i >= 0) {
+            var local = list[i];
+            // Threads: never lose a chat message when two people write inside one poll.
+            if (row.kind === 'threads' && local.messages && row.data.messages) {
+              var seen = {}; var merged = [];
+              row.data.messages.concat(local.messages).forEach(function (m) {
+                var k = m.by + '|' + m.at + '|' + m.text; if (!seen[k]) { seen[k] = 1; merged.push(m); }
+              });
+              merged.sort(function (a, b) { return (a.at || 0) - (b.at || 0); });
+              var grew = merged.length > row.data.messages.length;
+              row.data.messages = merged;
+              list[i] = row.data;
+              if (grew) push('threads', row.data);
+            } else list[i] = row.data;
+          } else list.push(row.data);
         });
         ['items', 'threads', 'users'].forEach(function (k) { state[k].sort(function (a, b) { return (b.created || 0) - (a.created || 0); }); });
         try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
@@ -86,7 +100,7 @@
     userName: function (id) { var u = this.users.get(id); return u ? u.name : 'Someone'; },
     shared: cloudOn, online: false
   };
-  if (cloudOn) { pull(); setInterval(pull, 3000); document.addEventListener('visibilitychange', function () { if (!document.hidden) pull(); }); }
+  if (cloudOn) { pull(); setInterval(pull, 2000); document.addEventListener('visibilitychange', function () { if (!document.hidden) pull(); }); }
 
   window.$ = function (s, root) { return (root || document).querySelector(s); };
   window.$$ = function (s, root) { return Array.from((root || document).querySelectorAll(s)); };
@@ -111,7 +125,7 @@
   var toastTimer;
   window.UI = {
     toast: function (text) {
-      var el = $('#toast'); if (!el) return; el.textContent = text; el.classList.add('show');
+      var el = $('#toast'); if (!el) return; var d = $('#dialog'); var home = d && d.open ? d : document.body; if (el.parentNode !== home) home.appendChild(el); el.textContent = text; el.classList.add('show');
       clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2600);
     },
     /* Opens the one shared <dialog id="dialog"> with any HTML. Close with UI.closeDialog(). */

@@ -570,3 +570,7 @@ dialog::backdrop { background: rgba(27, 26, 23, .55); }
   .tag-card, .stamp { animation: none !important; }
   .tag-card:hover, .tag-card:nth-child(even):hover, .btn:hover, .chip:hover, .me-chip:hover, .type-opt:hover, .thread-row:hover, .who-opt:hover { transform: none; }
 }
+
+/* Review fixes */
+@media (max-width: 720px) { #thread-foot { position: static; } }
+dialog .toast { position: fixed; z-index: 100; }

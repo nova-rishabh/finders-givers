@@ -8,17 +8,37 @@
   function itemOf(t) { return Store.items.get(t.itemId); }
 
   /* True when text looks like it carries a phone number or an email, written plainly or spelled out. */
-  function looksLikeContact(text) {
+  function looksLikeContact(text, proof) {
     text = String(text == null ? '' : text);
+    // Proof answers may carry a date or a short ID such as a roll number.
+    if (proof) text = text.replace(/\b\d{4}[.\/-]\d{1,2}[.\/-]\d{1,2}\b|\b\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\b/g, ' date ');
     if (/[^\s@]+@[^\s@]+\.[^\s@]+/.test(text)) return true;
     if (/@\s*[\w-]+\s*(\.|\bdot\b)\s*[a-z]{2,}/i.test(text)) return true;
     if (/(\bat\b|@|\(at\)|\[at\])\s*(gmail|yahoo|outlook|hotmail|icloud|protonmail|proton|rediffmail)\b/i.test(text)) return true;
     if (/(\bat\b|\(at\)|\[at\])\s*[\w-]+\s*(\bdot\b|\(dot\)|\[dot\])\s*[a-z]{2,}\b/i.test(text)) return true;
     if (/\bdot\s*(com|org|net|edu)\b/i.test(text)) return true;
     var runs = text.match(/\+?\d[\d\s().-]{6,}\d/g) || [];
-    return runs.some(function (r) { return r.replace(/\D/g, '').length >= 8; });
+    var min = proof ? 10 : 8;
+    return runs.some(function (r) { return r.replace(/\D/g, '').length >= min; });
   }
   var hasContact = looksLikeContact;
+  function digits(s) { return String(s == null ? '' : s).replace(/\D/g, ''); }
+  /* A number split across the sender's previous message and this one. */
+  function splitNumber(t, uid, text) {
+    var prev = (t.messages || []).filter(function (m) { return m.by === uid; }).pop();
+    var a = digits(prev && prev.text), b = digits(text);
+    return a.length >= 3 && b.length >= 3 && a.length + b.length >= 10;
+  }
+  /* Once an item is returned, every other pending claim on it is closed. */
+  var RETURNED_MSG = 'This item has been returned to its owner.';
+  function closeOthers(itemId, exceptId) {
+    Store.threads.all().filter(function (x) {
+      return x.itemId === itemId && x.id !== exceptId && x.kind === 'claim' && x.status === 'pending';
+    }).forEach(function (x) {
+      touch(x, { status: 'declined', closedByReturn: true,
+        messages: (x.messages || []).concat([{ by: 'system', text: RETURNED_MSG, at: Date.now() }]) });
+    });
+  }
 
   /* ---------- times ---------- */
   function clock(ms) {
@@ -64,7 +84,7 @@
   function statusLine(t) {
     if (t.status === 'pending' && t.kind === 'claim' && t.toId !== (me() && me().id) && takenByOther(t.itemId, t.id)) return TAKEN + '.';
     if (t.status === 'pending') return t.toId === (me() && me().id) ? 'Wants to claim this. Check their answer.' : 'Waiting for the finder to check your answer.';
-    if (t.status === 'declined') return 'The finder said it is not a match.';
+    if (t.status === 'declined') return t.closedByReturn ? RETURNED_MSG : 'The finder said it is not a match.';
     return 'Chat is open.';
   }
 
@@ -135,7 +155,7 @@
     var text = $('#claim-answer').value.trim(), err = $('#claim-error');
     if (!item || !u) return;
     if (!text) { err.textContent = 'Type an answer first.'; err.hidden = false; return; }
-    if (hasContact(text)) { err.textContent = 'Keep contact details out. Chat here instead.'; err.hidden = false; return; }
+    if (hasContact(text, true)) { err.textContent = 'Keep contact details out. Chat here instead.'; err.hidden = false; return; }
     var prev = myThread(id);
     if (takenByOther(id, prev ? prev.id : '')) { err.textContent = TAKEN + '.'; err.hidden = false; return; }
     if (prev) {
@@ -205,6 +225,7 @@
     var seen = (t.seenBy && t.seenBy[u.id]) || 0, act = t.updatedAt || t.created || 0;
     if (act > seen && Date.now() - seen > 1000) {
       var s = Object.assign({}, t.seenBy || {}); s[u.id] = Date.now();
+      if (Store.threads.get(t.id) !== t) return;
       Store.threads.update(t.id, { seenBy: s });
     }
   }
@@ -220,8 +241,10 @@
   function bodyHtml(t, u) {
     var item = itemOf(t), finder = t.toId === u.id, html = itemHead(item);
     if (t.kind === 'claim' && t.status === 'pending') {
-      if (finder) {
-        var q = (item && item.proofQ) || 'Describe something about it that is not in the listing.';
+      if (item && item.status === 'returned') {
+        html += '<p class="banner">' + esc(RETURNED_MSG) + '</p>';
+      } else if (finder) {
+        var q =(item && item.proofQ) || 'Describe something about it that is not in the listing.';
         html += '<div class="claim-card"><p class="small muted">Your question</p><p><strong>' + esc(q) + '</strong></p>' +
           '<p class="small muted">' + esc(first(t.fromId)) + ' answered</p><p>' + esc(t.proofAnswer) + '</p>' +
           '<div class="row"><button type="button" class="btn found" data-accept="' + esc(t.id) + '">Accept, it is theirs</button>' +
@@ -230,7 +253,8 @@
         html += '<p class="banner">' + esc(statusLine(t)) + '</p>';
       }
     } else if (t.status === 'declined') {
-      if (finder) html += '<p class="banner">You marked this as not a match.</p>';
+      if (t.closedByReturn) html += '<p class="banner">' + esc(RETURNED_MSG) + '</p>';
+      else if (finder) html += '<p class="banner">You marked this as not a match.</p>';
       else if (canRetry(t) && item && item.status !== 'returned' && !takenByOther(item.id, t.id)) {
         html += '<p class="banner">The finder said it is not a match. You can try once more.</p>' +
           '<div class="row"><button type="button" class="btn found" data-claim="' + esc(item.id) + '">Try once more</button></div>';
@@ -275,9 +299,9 @@
     var html = '<div class="chips">' + QUICK.map(function (q, i) {
       return '<button type="button" class="chip" data-quick="' + i + '">' + esc(q) + '</button>';
     }).join('') + '</div>' +
-      '<form class="composer" id="composer"><input type="text" id="msg-input" autocomplete="off" aria-label="Message" placeholder="Write a message">' +
+      '<div class="field"><form class="composer" id="composer"><input type="text" id="msg-input" autocomplete="off" aria-label="Message" placeholder="Write a message">' +
       '<button type="submit" class="btn primary">Send</button></form>' +
-      '<p class="error" id="msg-warn" hidden>Keep contact details out. Chat here instead.</p>' +
+      '<p class="error" id="msg-warn" hidden>Keep contact details out. Chat here instead.</p></div>' +
       '<p class="muted small">Meet in a public place at school. Never share phone numbers here.</p>';
     if (item && t.code && u.id === other) {
       html += '<form class="field" id="code-form"><label for="code-input">Enter the owner\'s code</label>' +
@@ -342,7 +366,7 @@
       Store.threads.update(t.id, { code: t.code });
       return;
     }
-    var footKey = [t.status, item ? item.status : 'x', u.id, t.code || '', t.returned ? 1 : 0, item && item.thanks ? 1 : 0].join('|');
+    var footKey = [t.status, item ? item.status : 'x', u.id, t.code ? 1 : 0, t.returned ? 1 : 0, item && item.thanks ? 1 : 0].join('|');
     var body = bodyHtml(t, u), count = (t.messages || []).length;
     var existing = root.getAttribute('data-tid') === t.id ? $('#thread-body', root) : null;
     if (existing) {
@@ -382,6 +406,8 @@
     }
     if ((el = e.target.closest('[data-accept]')) && u) {
       t = Store.threads.get(el.dataset.accept); if (!t) return;
+      var ai = itemOf(t);
+      if (t.status !== 'pending' || (ai && ai.status === 'returned')) return;
       var msgs = (t.messages || []).concat([{ by: 'system', text: 'Claim accepted. Arrange the hand-back here.', at: Date.now() }]);
       touch(t, { status: 'accepted', code: t.code || newCode(), messages: msgs });
       return;
@@ -396,6 +422,7 @@
       if (!item || item.ownerId !== u.id) return;
       Store.items.update(item.id, { status: 'returned', returnedAt: Date.now(), returnedTo: ownerOf(t) });
       touch(t, { returned: true, messages: (t.messages || []).concat([{ by: 'system', text: 'Marked as returned.', at: Date.now() }]) });
+      closeOthers(item.id, t.id);
       UI.toast('Marked as returned.');
       return;
     }
@@ -420,6 +447,7 @@
       if (!ct.code || typed !== ct.code) { cerr.textContent = 'That code does not match. Ask the owner to read it again.'; cerr.hidden = false; return; }
       Store.items.update(citem.id, { status: 'returned', returnedAt: Date.now(), returnedTo: cown });
       touch(ct, { returned: true, messages: (ct.messages || []).concat([{ by: 'system', text: 'Hand-back confirmed with the code.', at: Date.now() }]) });
+      closeOthers(citem.id, ct.id);
       UI.toast('Hand-back confirmed. Marked as returned.');
       return;
     }
@@ -442,8 +470,9 @@
       var inp = $('#msg-input'), u = me(), t = openId && Store.threads.get(openId), warn = $('#msg-warn');
       if (!inp || !u || !t) return;
       var text = inp.value.trim(); if (!text) return;
-      if (hasContact(text)) { warn.hidden = false; return; }
+      if (hasContact(text) || splitNumber(t, u.id, text)) { warn.hidden = false; return; }
       warn.hidden = true; inp.value = '';
+      t = Store.threads.get(t.id); if (!t) return;
       touch(t, { messages: (t.messages || []).concat([{ by: u.id, text: text, at: Date.now() }]) });
       var again = $('#msg-input'); if (again) again.focus();
     }

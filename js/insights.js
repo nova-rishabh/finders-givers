@@ -5,6 +5,30 @@
 
   function firstName(id) { return String(Store.userName(id) || '').trim().split(/\s+/)[0]; }
 
+  var PLACE_PREP = {
+    bus: 'on the', gate: 'at the', canteen: 'in the', library: 'in the', classroom: 'in the',
+    playground: 'on the', lab: 'in the', corridor: 'in the', park: 'in the'
+  };
+  function placePhrase(place) {
+    var p = String(place || '').trim().toLowerCase();
+    return (PLACE_PREP[p] || 'in the') + ' ' + p;
+  }
+
+  // The finder: the poster of a found item, or the other person in the accepted thread of a lost one.
+  function finderOf(it, threads) {
+    if (!it) return null;
+    if (it.type === 'found') return it.ownerId || null;
+    var owner = it.thanksBy || it.ownerId;
+    if (!owner) return null;
+    for (var i = 0; i < threads.length; i++) {
+      var t = threads[i];
+      if (t.itemId !== it.id || t.status !== 'accepted') continue;
+      if (t.fromId && t.fromId !== owner) return t.fromId;
+      if (t.toId && t.toId !== owner) return t.toId;
+    }
+    return null;
+  }
+
   function tally(list, key) {
     var map = {};
     list.forEach(function (it) {
@@ -66,7 +90,7 @@
     var topPlace = clearTop(places);
     var topCat = clearTop(cats);
     var charts =
-      chart('Where things go missing', topPlace ? 'Most things go missing in the ' + esc(topPlace) + '.' : '', places, 'in-places') +
+      chart('Where things go missing', topPlace ? 'Most things go missing ' + esc(placePhrase(topPlace)) + '.' : '', places, 'in-places') +
       chart('What goes missing', topCat ? esc(topCat) + ' is the category lost most often.' : '', cats, 'in-cats');
 
     // 3: figures
@@ -95,8 +119,12 @@
     var wall = thanked.length ? '<section class="in-wall"><h3 class="in-h">Thank-you wall</h3><ul class="in-notes">' +
       thanked.map(function (it) {
         var who = '';
-        if (it.thanksBy && it.ownerId && Store.users.get(it.thanksBy) && Store.users.get(it.ownerId)) {
-          who = '<p class="in-note-who">' + esc(firstName(it.thanksBy)) + ' to ' + esc(firstName(it.ownerId)) + '</p>';
+        var finder = finderOf(it, threads);
+        if (it.thanksBy && finder && finder !== it.thanksBy && Store.users.get(it.thanksBy) && Store.users.get(finder)) {
+          var fromName = firstName(it.thanksBy), toName = firstName(finder);
+          if (fromName && toName && fromName !== toName) {
+            who = '<p class="in-note-who">' + esc(fromName) + ' to ' + esc(toName) + '</p>';
+          }
         }
         return '<li class="in-note"><p class="in-note-text">&ldquo;' + esc(String(it.thanks).trim()) + '&rdquo;</p>' +
           '<p class="in-note-for">for returning ' + esc(it.name) + '</p>' + who + '</li>';
@@ -105,7 +133,10 @@
     // 5: top finders
     var byFinder = {};
     returned.forEach(function (it) {
-      if (it.type === 'found' && it.ownerId) byFinder[it.ownerId] = (byFinder[it.ownerId] || 0) + 1;
+      if (it.donated === true) return;
+      var fid = finderOf(it, threads);
+      if (!fid || fid === 'u-desk') return;
+      byFinder[fid] = (byFinder[fid] || 0) + 1;
     });
     var finders = Object.keys(byFinder)
       .map(function (id) { return { id: id, n: byFinder[id] }; })

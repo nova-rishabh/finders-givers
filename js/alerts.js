@@ -20,6 +20,13 @@
   }
   function pairKey(a, b) { return a < b ? a + '|' + b : b + '|' + a; }
 
+  // Hidden or twice-flagged posts never raise an alert. flags may be a list or a count.
+  function blocked(it) {
+    var f = it.flags;
+    var n = Array.isArray(f) ? f.length : (Number(f) || 0);
+    return !!it.hidden || n >= 2;
+  }
+
   function findAlerts() {
     var me = Store.me();
     if (!me || !window.Match || typeof Match.forItem !== 'function') return [];
@@ -27,12 +34,12 @@
     var seen = {};
     var out = [];
     Store.items.all().forEach(function (item) {
-      if (item.ownerId !== me.id || item.status !== 'active') return;
+      if (item.ownerId !== me.id || item.status !== 'active' || blocked(item)) return;
       var matches;
       try { matches = Match.forItem(item) || []; } catch (e) { matches = []; }
       matches.forEach(function (m) {
         if (!m || !m.item || m.score < MIN_SCORE) return;
-        if (m.item.ownerId === me.id) return;
+        if (m.item.ownerId === me.id || blocked(m.item)) return;
         var key = pairKey(item.id, m.item.id);
         if (seen[key] || dismissed.indexOf(key) !== -1) return;
         seen[key] = true;
@@ -49,8 +56,8 @@
         '<p class="al-text">Possible match for your <strong>' + esc(a.mine.name) + '</strong>: ' +
         '<strong>' + esc(a.other.name) + '</strong>, <span class="al-score">' + a.score + '% match</span></p>' +
         '<span class="al-actions">' +
-        '<button type="button" class="btn small primary" data-open-item="' + esc(a.other.id) + '">Look</button>' +
-        '<button type="button" class="btn small" data-al-dismiss="' + esc(a.key) + '">Not it</button>' +
+        '<button type="button" class="btn small primary" data-open-item="' + esc(a.other.id) + '">See the match</button>' +
+        '<button type="button" class="btn small" data-al-dismiss="' + esc(a.key) + '">Not mine</button>' +
         '</span></li>';
     }).join('');
     return '<ul class="al-list" aria-label="Possible matches for your posts">' + rows + '</ul>';

@@ -9,6 +9,8 @@
 
   window.App = { render: render, openItem: openItem, askWho: askWho };
 
+  var NO_CONTACT = 'Keep contact details out. People reach you through the chat here.';
+  function isContact(text) { return !!(text && window.Claims && Claims.looksLikeContact && Claims.looksLikeContact(text)); }
   function first(name) { return String(name || 'Someone').split(' ')[0]; }
   function me() { return Store.me(); }
   /* Hidden by the desk, or reported by two or more people: never listed or counted. */
@@ -83,10 +85,11 @@
       host.appendChild(ta); ta.select();
       try { ok = document.execCommand('copy'); } catch (e) {}
       host.removeChild(ta);
-      UI.toast(ok ? 'Link copied' : 'Could not copy the link');
+      UI.toast(ok ? copied : 'Could not copy the link');
     }
+    var copied = Store.shared ? 'Link copied.' : 'Link copied. It opens on this device only.';
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { UI.toast('Link copied'); }, fallback);
+      navigator.clipboard.writeText(text).then(function () { UI.toast(copied); }, fallback);
     } else fallback();
   }
 
@@ -298,9 +301,9 @@
       '<div class="field"><label for="p-name">Item name</label><input id="p-name" maxlength="60" placeholder="Blue steel bottle" autocomplete="off"><div class="error" data-err="name" role="alert"></div></div>' +
       '<div class="field"><label for="p-cat">Category</label><select id="p-cat">' + opts(CATEGORIES) + '</select><div class="error" data-err="cat" role="alert"></div></div>' +
       '<div class="field"><label for="p-place">Where</label><select id="p-place">' + opts(PLACES) + '</select><div class="error" data-err="place" role="alert"></div></div>' +
-      '<div class="field"><label for="p-note">Place details (optional)</label><input id="p-note" maxlength="60" placeholder="Near the back door" autocomplete="off"></div>' +
+      '<div class="field"><label for="p-note">Place details (optional)</label><input id="p-note" maxlength="60" placeholder="Near the back door" autocomplete="off"><div class="error" data-err="note" role="alert"></div></div>' +
       '<div class="field"><label for="p-date">When</label><input id="p-date" type="date" max="' + today() + '" value="' + today() + '"><div class="error" data-err="date" role="alert"></div></div>' +
-      '<div class="field"><label for="p-desc">Short description</label><textarea id="p-desc" maxlength="200" rows="3" placeholder="Colour, size, marks"></textarea><div class="hint">Up to 200 characters.</div></div>' +
+      '<div class="field"><label for="p-desc">Short description</label><textarea id="p-desc" maxlength="200" rows="3" placeholder="Colour, size, marks"></textarea><div class="hint">Up to 200 characters.</div><div class="error" data-err="desc" role="alert"></div></div>' +
       '<div class="field"><label for="p-photo">Photo (optional)</label><div class="photo-drop"><input id="p-photo" type="file" accept="image/*"><img class="photo-preview" id="p-preview" alt="Photo preview" hidden></div>' +
       '<div class="hint" id="p-colour" hidden></div>' +
       '<button type="button" class="link" id="p-remove" data-act="rm-photo" hidden>Remove photo</button><div class="error" data-err="photo" role="alert"></div></div>' +
@@ -367,7 +370,7 @@
   }
   function resetPost() {
     editId = null;
-    ['name', 'cat', 'place', 'date', 'proof', 'photo'].forEach(function (k) { setErr(k, ''); });
+    ['name', 'cat', 'place', 'note', 'date', 'desc', 'proof', 'photo'].forEach(function (k) { setErr(k, ''); });
     $('#post-form').reset(); setPhoto('');
     $('#p-date').value = today(); syncType();
     clearTimeout(draftTimer); $('#p-matches').innerHTML = '';
@@ -422,7 +425,10 @@
     var type = ptype();
     var v = { name: $('#p-name').value.trim(), cat: $('#p-cat').value, place: $('#p-place').value, date: $('#p-date').value, q: $('#p-q').value.trim() };
     var ok = true;
-    ['name', 'cat', 'place', 'date', 'proof'].forEach(function (k) { setErr(k, ''); });
+    ['name', 'cat', 'place', 'note', 'date', 'desc', 'proof'].forEach(function (k) { setErr(k, ''); });
+    [['name', v.name], ['note', $('#p-note').value], ['desc', $('#p-desc').value], ['proof', type === 'found' ? v.q : '']].forEach(function (c) {
+      if (isContact(c[1])) { setErr(c[0], NO_CONTACT); ok = false; }
+    });
     if (!v.name) { setErr('name', 'Give the item a name.'); ok = false; }
     if (!v.cat) { setErr('cat', 'Choose a category.'); ok = false; }
     if (!v.place) { setErr('place', 'Choose where.'); ok = false; }
@@ -451,6 +457,15 @@
         date: v.date, desc: $('#p-desc').value.trim(), photo: photoData, colour: photoData ? photoColour : '', ownerId: user.id, status: 'active',
         proofQ: type === 'found' ? v.q : ''
       });
+      if (photoData) {
+        var saved = [];
+        try { saved = JSON.parse(localStorage.getItem('lostfound-v1') || '{}').items || []; } catch (err) { saved = []; }
+        if (!saved.some(function (s) { return s && s.id === item.id; })) {
+          Store.items.remove(item.id);
+          UI.toast('That photo is too large to save. Try a smaller one or post without it.');
+          return;
+        }
+      }
       UI.toast(type === 'found' ? 'Found item posted.' : 'Lost item posted.');
       resetPost();
       UI.show('board');
@@ -540,7 +555,9 @@
     e.preventDefault();
     var name = $('#who-name').value.trim();
     if (!name) { $('#who-err').textContent = 'Type your name.'; $('#who-name').focus(); return; }
-    var u = Store.users.add({ name: name, group: $('#who-group').value.trim() });
+    var group = $('#who-group').value.trim();
+    if (isContact(name) || isContact(group)) { $('#who-err').textContent = NO_CONTACT; $(isContact(name) ? '#who-name' : '#who-group').focus(); return; }
+    var u = Store.users.add({ name: name, group: group });
     Store.setMe(u.id);
     finishWho(u);
   });
@@ -571,5 +588,20 @@
   Store.subscribe(render);
   initPost();
   render();
+  var bootId = hashId();
+  if (!bootId) UI.show('board');
   fromHash();
+  if (bootId && !Store.items.get(bootId)) {
+    var waiting = !!Store.shared;
+    var giveUp = function () { waiting = false; UI.show('board'); UI.toast('That listing is not on this board.'); };
+    if (!waiting) giveUp();
+    else {
+      var bootTimer = setTimeout(function () { if (waiting) giveUp(); }, 6000);
+      Store.subscribe(function () {
+        if (!waiting) return;
+        if (hashId() !== bootId) { waiting = false; clearTimeout(bootTimer); return; }
+        if (Store.items.get(bootId)) { waiting = false; clearTimeout(bootTimer); openItem(bootId); }
+      });
+    }
+  }
 })();
