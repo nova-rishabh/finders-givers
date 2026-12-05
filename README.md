@@ -10,6 +10,10 @@ Live: https://nova-rishabh.github.io/finders-givers/
 
 Anyone can look at a found calculator and say "that's mine". Most lost and found boards also make you post a phone number for strangers to see. This board fixes both.
 
+## See it in 30 seconds
+
+Open the live link and press "See how a hand-back works" under the headline. It walks through a full claim in five steps without changing the shared board.
+
 ## How it works
 
 1. **Post** a lost or found item: name, category, where, when, a short description and an optional photo.

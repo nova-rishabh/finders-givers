@@ -1,0 +1,31 @@
+/* Walkthrough strip and dialog. Spacing: 4 8 12 16 24 32 48. */
+.dm-strip {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 16px; background: var(--paper);
+  border: 2px dashed var(--ink); border-radius: var(--r);
+}
+.dm-pitch { flex: 1 1 280px; min-width: 0; font-size: 16px; }
+.dm-strip .btn { flex: 0 1 auto; max-width: 100%; }
+
+.dm-wrap { min-width: 0; }
+.dm-step { display: grid; gap: 16px; min-width: 0; }
+.dm-step.dm-in { animation: dm-step-in 180ms ease-out both; }
+@keyframes dm-step-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
+
+.dm-count { margin: 0; }
+.dm-mock {
+  display: grid; gap: 12px; min-width: 0; padding: 16px;
+  background: var(--ground); border: 2px dashed var(--line); border-radius: var(--r);
+  overflow: hidden;
+}
+.dm-mock .tag-card { cursor: default; max-width: 240px; padding-top: 48px; }
+.dm-mock .tag-card::after { display: none; }
+.dm-mock .btn[disabled] { opacity: 1; cursor: default; }
+.dm-mock .bubbles { max-height: none; overflow: visible; }
+.dm-mock .bubble.dm-struck { text-decoration: line-through; }
+.dm-nav .btn { flex: 1 1 120px; }
+.dm-nav .btn[disabled] { opacity: .5; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-step.dm-in { animation: none; }
+}

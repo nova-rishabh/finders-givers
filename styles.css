@@ -574,3 +574,8 @@ dialog::backdrop { background: rgba(27, 26, 23, .55); }
 /* Review fixes */
 @media (max-width: 720px) { #thread-foot { position: static; } }
 dialog .toast { position: fixed; z-index: 100; }
+
+/* Phone pass fixes */
+#post-form, .stack, .thread, .detail { grid-template-columns: minmax(0, 1fr); }
+#post-form > *, .field, .field > * { min-width: 0; max-width: 100%; }
+input, select, textarea { max-width: 100%; }
