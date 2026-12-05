@@ -43,11 +43,19 @@
     if (reduce || !('IntersectionObserver' in window)) { items.forEach(function (x) { x.classList.add('in'); }); return; }
     var heard = false;
     setTimeout(function () { if (!heard) items.forEach(function (x) { x.classList.add('in'); }); }, 1500);
+    var list = Array.prototype.slice.call(items);
     var io = new IntersectionObserver(function (es) {
       heard = true;
-      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+      es.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var idx = list.indexOf(e.target);
+        for (var j = 0; j <= idx; j++) { list[j].classList.add('in'); io.unobserve(list[j]); }
+      });
     }, { threshold: 0.15 });
     items.forEach(function (x, i) { x.style.transitionDelay = (i % 3) * 80 + 'ms'; io.observe(x); });
+    el.addEventListener('scroll', function () {
+      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 40) list.forEach(function (x) { x.classList.add('in'); io.unobserve(x); });
+    });
     el.querySelectorAll('dd[data-n]').forEach(function (d) {
       var n = +d.getAttribute('data-n'), t0 = performance.now();
       (function tick(t) { var k = Math.min(1, (t - t0) / 800); d.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); })(t0);

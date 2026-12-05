@@ -48,6 +48,8 @@ Possible matches are suggested between lost and found posts, with the reasons sh
 - **Map of the school.** A simple plan of the school shows where things are lost (yellow dots) and found (green dots). Tap a place to filter the board to it.
 - **Watch for something.** Save a few words, such as "red umbrella", without posting. Matching finds already on the board are listed, and a new matching find brings an alert.
 - **Safety.** The chat and thank-you notes refuse phone numbers and emails, and a declined claimer gets one more try.
+- **Home page.** Signed-out visitors see what the board is for: live counts, real listings, how a hand-back works, and a "Why it works" section, with gentle animation that turns off for people who prefer reduced motion.
+- **Install the app.** On Android and desktop Chrome, an "Install the app" button on the home page adds Finders Givers to the home screen; it opens full screen and keeps working offline. On iPhone, the button explains Share, then Add to Home Screen. (The button only appears when the browser offers installing.)
 
 ## Requirements covered
 
@@ -105,7 +107,8 @@ Plain HTML, CSS and JavaScript. No framework, no build step, no external librari
 - `js/live.js`, `live.css`: new-post alerts and sync status
 - `js/campus.js`, `campus.css`: school map and watch list
 - `js/home.js`, `home.css`: home page, sign in and sign out
-- `js/pwa.js`, `sw.js`, `manifest.json`: install and offline
+- `fixes.css`: small layout fixes for phones and tablets
+- `js/pwa.js`, `sw.js`, `manifest.json`, `icons/`: install and offline, app name and icons for installing
 - `tests.html`, `js/tests.js`: browser tests
 - `js/config.js`, `supabase.sql`: shared database
 
