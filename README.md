@@ -12,6 +12,8 @@ Anyone can look at a found calculator and say "that's mine". Most lost and found
 
 ## See it in 30 seconds
 
+![A 24-second tour: home page, sign in, the board, an item, the five-step hand-back walkthrough and the school map](docs/tour.gif)
+
 1. Open the live link. The home page shows what the board is for.
 2. Press "Sign in" and pick a demo student, such as Aanya.
 3. On the board, press "See how a hand-back works". It walks through a full claim in five steps without changing the shared board.
