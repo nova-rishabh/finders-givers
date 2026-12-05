@@ -4,6 +4,8 @@ A lost and found board for a school or colony, where a claim needs proof.
 
 Built for NYPO 2026, Round 3 (Vibecoding), Junior Track: "Virtual Lost & Found Board".
 
+Live: https://nova-rishabh.github.io/finders-givers/
+
 ## The problem
 
 Anyone can look at a found calculator and say "that's mine". Most lost and found boards also make you post a phone number for strangers to see. This board fixes both.
@@ -43,13 +45,30 @@ Possible matches are suggested between lost and found posts, with the reasons sh
 
 There is no login. Press the "You:" button in the header to choose who you are, and switch person to play the finder and the owner. Open the site in two tabs to be two people at once; the tabs update each other live.
 
-## Known limit
+## Shared board
 
-By default listings are saved in your own browser (localStorage), so two different devices do not see each other's posts. A shared board is built in but off: put a Supabase project URL and public key in `js/config.js` and run `supabase.sql` once, and every device sees the same board. The listings you see on first open are sample data, and the footer says so.
+Every device sees the same board. Posts, claims and chats are saved to a small Supabase table (`supabase.sql`) and refresh every two seconds. If the network drops, the app keeps working from the copy saved on the device, and it can be installed to the home screen.
+
+The key in `js/config.js` is Supabase's publishable key, which is made to be public. Row level security limits it to that one table. No phone numbers, emails or passwords are stored anywhere.
+
+## Lost property desk
+
+The footer link opens the staff side: review reported listings and chats, log items handed in at the office, close listings nobody claimed, download a CSV, and print the day's found list for a real notice board. In this demo anyone can view it as the desk.
+
+## Tests
+
+Open `tests.html` on the live site. It runs 47 checks on the matcher, the data layer and the contact blocker, in the browser, without touching real data.
+
+## Known limits
+
+- There is no login. People pick a name, so anyone could act as anyone. A real school would connect its own sign-in.
+- The demo table is open to anyone with the link, which suits a demo and not a real school.
+- The listings on first open are sample data, and the footer says so. The sample photos were made with an AI image model.
+- Match scores come from words, category, place, dates and the main photo colour. They do not recognise objects in photos.
 
 ## Stack
 
-Plain HTML, CSS and JavaScript. No framework, no build step, no server, no external libraries. Fonts: Bricolage Grotesque and Atkinson Hyperlegible from Google Fonts.
+Plain HTML, CSS and JavaScript. No framework, no build step, no external libraries. Supabase (Postgres) for the shared board, called with plain `fetch`. Service worker for offline use. Fonts: Bricolage Grotesque and Atkinson Hyperlegible from Google Fonts.
 
 ## Files
 
@@ -61,8 +80,11 @@ Plain HTML, CSS and JavaScript. No framework, no build step, no server, no exter
 - `js/match.js`: match suggestions
 - `js/alerts.js`, `alerts.css`: match alerts and the first-visit guide
 - `js/insights.js`, `insights.css`: the office ledger
-- `js/config.js`, `supabase.sql`: optional shared database
+- `js/desk.js`, `desk.css`: lost property desk
+- `js/pwa.js`, `sw.js`, `manifest.json`: install and offline
+- `tests.html`, `js/tests.js`: browser tests
+- `js/config.js`, `supabase.sql`: shared database
 
 ## How it was built
 
-Built during the round with Claude Code (AI tools are allowed and encouraged in this round): the idea, the plan and the shared data layer first, then parallel agents for design, the board, and claims and matching, then testing in the browser. All code was written for this event.
+Built during the round with Claude Code (AI tools are allowed and encouraged in this round): the idea, the plan and the shared data layer first, then parallel agents for design, the board, claims, matching, the desk and tests, a review agent that looked for breaks, and testing in the browser. All code was written for this event.

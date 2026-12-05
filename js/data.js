@@ -10,9 +10,19 @@
   ];
   users.forEach(function (u) { Store.users.add(u); });
 
+  // Sample photos (AI-generated, see README) and their main colour.
+  var PHOTOS = {
+    's-bottle-lost': ['bottle-lost', 'blue'], 's-bottle-found': ['bottle-found', 'blue'],
+    's-calc-lost': ['calc-lost', 'black'], 's-calc-found': ['calc-found', 'black'],
+    's-hoodie-lost': ['hoodie', 'green'], 's-keys-found': ['keys', 'red'],
+    's-pouch-found': ['pouch', 'black'], 's-book-lost': ['book', 'blue'],
+    's-specs-found': ['specs', 'brown'], 's-card-returned': ['card', 'white']
+  };
   function item(o) {
     o.id = o.id || uid();
-    o.photo = '';
+    var pic = PHOTOS[o.id];
+    o.photo = pic ? 'img/' + pic[0] + '.jpg' : '';
+    if (pic) o.colour = pic[1];
     o.placeNote = o.placeNote || '';
     o.status = o.status || 'active';
     o.sample = true;
