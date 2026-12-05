@@ -5,6 +5,8 @@
   var view = { q: '', sort: 'desc' };
   var draft = { name: '', category: '', place: '', proofQ: '' };
   var bound = false;
+  var DESK_CODE = '2026', OK_KEY = 'lostfound-desk-ok';
+  var pending = null;   // { act, id } waiting for Yes or Cancel
 
   function root() { return document.getElementById('desk-root'); }
 
@@ -13,7 +15,17 @@
       Store.users.add({ id: DESK_ID, name: 'Ms Okafor', group: 'Lost property desk', role: 'desk' });
     }
   }
-  function isDesk() { var me = Store.me(); return !!(me && me.role === 'desk'); }
+  function codeOk() { try { return sessionStorage.getItem(OK_KEY) === '1'; } catch (e) { return false; } }
+  function isDesk() { var me = Store.me(); return !!(me && me.role === 'desk') && codeOk(); }
+  function confirmable(act, id, label, cls) {
+    if (pending && pending.act === act && pending.id === id) {
+      return '<span class="dk-confirm" role="group" aria-label="Confirm">' +
+        '<span class="dk-confirm-q">Remove it for everyone?</span>' +
+        '<button type="button" class="btn small danger" data-dk-act="yes" data-id="' + esc(id) + '">Yes</button>' +
+        '<button type="button" class="btn small" data-dk-act="cancel" data-id="' + esc(id) + '">Cancel</button></span>';
+    }
+    return '<button type="button" class="btn small' + (cls ? ' ' + cls : '') + '" data-dk-act="' + act + '" data-id="' + esc(id) + '">' + label + '</button>';
+  }
 
   function firstName(id) {
     var parts = String(Store.userName(id)).trim().split(/\s+/);
@@ -61,7 +73,7 @@
         '</div>' +
         '<div class="dk-actions">' +
           '<button type="button" class="btn small" data-dk-act="keep" data-id="' + esc(i.id) + '">Keep it</button>' +
-          (i.hidden ? '' : '<button type="button" class="btn small danger" data-dk-act="remove" data-id="' + esc(i.id) + '">Remove listing</button>') +
+          (i.hidden ? '' : confirmable('remove', i.id, 'Remove listing', 'danger')) +
         '</div></li>';
     }).join('');
     rows += reported.map(function (t) {
@@ -106,7 +118,7 @@
         return '<li class="dk-entry"><div class="dk-entry-main">' +
           '<button type="button" class="link dk-name" data-open-item="' + esc(i.id) + '">' + esc(i.name) + '</button>' +
           '<p class="dk-meta">' + esc(i.place || '') + '. ' + word + ' ' + age(i) + ' days ago.</p></div>' +
-          '<div class="dk-actions"><button type="button" class="btn small" data-dk-act="' + act + '" data-id="' + esc(i.id) + '">' + label + '</button></div></li>';
+          '<div class="dk-actions">' + confirmable(act, i.id, label, '') + '</div></li>';
       }).join('') + '</ul>';
     }
     var html = '';
@@ -160,6 +172,28 @@
       '</tr></thead><tbody id="dk-tbody">' + tableRows(items) + '</tbody></table></div>');
   }
 
+  function demoHtml() {
+    var asking = pending && pending.act === 'restore';
+    return section('Demo board', 'Puts the sample board back the way judges first see it. Real posts are not touched.',
+      '<div class="dk-buttons">' + (asking
+        ? '<span class="dk-confirm" role="group" aria-label="Confirm"><span class="dk-confirm-q">Restore the sample listings for everyone?</span>' +
+          '<button type="button" class="btn small danger" data-dk-act="yes" data-id="restore">Yes</button>' +
+          '<button type="button" class="btn small" data-dk-act="cancel" data-id="restore">Cancel</button></span>'
+        : '<button type="button" class="btn" data-dk-act="restore" data-id="restore">Restore sample listings</button>') +
+      '</div>');
+  }
+  function restoreSamples() {
+    Store.items.all().slice().forEach(function (i) {
+      if (!i.sample || i.id === 's-card-returned') return;
+      Store.items.update(i.id, { status: 'active', flags: [], hidden: false, returnedAt: null, returnedTo: null,
+        donated: false, closed: false, thanks: null, thanksBy: null, bumpedAt: null });
+    });
+    var sampleIds = {};
+    Store.items.all().forEach(function (i) { if (i.sample) sampleIds[i.id] = 1; });
+    Store.threads.all().slice().forEach(function (t) { if (sampleIds[t.itemId]) Store.threads.remove(t.id); });
+    UI.toast('Sample listings restored.');
+  }
+
   function exportHtml(items) {
     var foundNow = items.filter(function (i) { return isActive(i) && i.type === 'found'; }).length;
     return section('Export and print', 'The CSV leaves out proof questions and chats. The backup is the full record, for safekeeping.',
@@ -177,9 +211,16 @@
     bind(el);
 
     if (!isDesk()) {
+      if (el.querySelector('#dk-code-form')) return;   // keep what is being typed
       el.innerHTML = '<div class="empty"><h3>This page is for the lost property desk</h3>' +
         '<p>The office uses it to review reports, log items handed in and print the found list.</p>' +
-        '<button type="button" class="btn primary" data-dk-act="demo">View as the desk (demo)</button></div>';
+        '<form class="dk-form dk-gate" id="dk-code-form" novalidate>' +
+          '<div class="field"><label for="dk-code">Staff code</label>' +
+            '<input id="dk-code" type="password" inputmode="numeric" autocomplete="off" maxlength="12">' +
+            '<span class="error" id="dk-code-error" hidden>That code is not right.</span></div>' +
+          '<div class="dk-form-foot"><button type="submit" class="btn primary">Open the desk</button></div>' +
+        '</form>' +
+        '<p class="muted small">Demo code for judges: 2026. A real school would use its own sign-in.</p></div>';
       return;
     }
 
@@ -204,6 +245,8 @@
       staleHtml(oldFound, oldLost) +
       tableHtml(items) +
       exportHtml(items) +
+      demoHtml() +
+      '<div class="dk-leave"><button type="button" class="link" data-dk-act="leave">Leave the desk</button></div>' +
       '</div>';
 
     if (focusId) {
@@ -290,13 +333,21 @@
     el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-dk-act]'); if (!b) return;
       var act = b.dataset.dkAct, id = b.dataset.id;
-      if (act === 'demo') { ensureDesk(); Store.setMe(DESK_ID); return; }
       if (!isDesk()) return;
+      if (act === 'remove' || act === 'donate' || act === 'close' || act === 'restore') { pending = { act: act, id: id }; render(); return; }
+      if (act === 'cancel') { pending = null; render(); return; }
+      if (act === 'yes') {
+        var p = pending; pending = null;
+        if (!p || p.id !== id) { render(); return; }
+        act = p.act === 'restore' ? 'restore-go' : p.act + '-go';
+      }
+      if (act === 'leave') { try { sessionStorage.removeItem(OK_KEY); } catch (e) {} pending = null; UI.show('board'); render(); return; }
       if (act === 'keep') { Store.items.update(id, { flags: [], hidden: false }); UI.toast('Kept. The listing is on the board.'); }
-      else if (act === 'remove') { Store.items.update(id, { hidden: true }); UI.toast('Listing removed from the board.'); }
+      else if (act === 'remove-go') { Store.items.update(id, { hidden: true }); UI.toast('Listing removed from the board.'); }
       else if (act === 'reviewed') { Store.threads.update(id, { reported: false }); UI.toast('Chat marked as reviewed.'); }
-      else if (act === 'donate') { Store.items.update(id, { status: 'returned', returnedAt: Date.now(), donated: true }); UI.toast('Marked as donated.'); }
-      else if (act === 'close') { Store.items.update(id, { status: 'returned', returnedAt: Date.now(), closed: true }); UI.toast('Listing closed.'); }
+      else if (act === 'donate-go') { Store.items.update(id, { status: 'returned', returnedAt: Date.now(), donated: true }); UI.toast('Marked as donated.'); }
+      else if (act === 'close-go') { Store.items.update(id, { status: 'returned', returnedAt: Date.now(), closed: true }); UI.toast('Listing closed.'); }
+      else if (act === 'restore-go') { restoreSamples(); }
       else if (act === 'sort') { view.sort = view.sort === 'asc' ? 'desc' : 'asc'; render(); }
       else if (act === 'csv') { download('lost-property-' + today() + '.csv', csv(), 'text/csv;charset=utf-8'); }
       else if (act === 'backup') { download('lost-property-backup-' + today() + '.json', JSON.stringify(Store.state(), null, 2), 'application/json'); }
@@ -325,6 +376,15 @@
     });
 
     el.addEventListener('submit', function (e) {
+      if (e.target.id === 'dk-code-form') {
+        e.preventDefault();
+        var inp = document.getElementById('dk-code'), bad = document.getElementById('dk-code-error');
+        if (inp && inp.value.trim() === DESK_CODE) {
+          try { sessionStorage.setItem(OK_KEY, '1'); } catch (x) {}
+          ensureDesk(); Store.setMe(DESK_ID); render();
+        } else if (bad) { bad.hidden = false; inp.closest('.field').classList.add('invalid'); inp.focus(); }
+        return;
+      }
       if (e.target.id !== 'dk-form') return;
       e.preventDefault();
       if (isDesk()) logItem(e.target);

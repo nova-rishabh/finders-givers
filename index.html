@@ -15,9 +15,11 @@
 <link rel="stylesheet" href="insights.css">
 <link rel="stylesheet" href="desk.css">
 <link rel="stylesheet" href="demo.css">
+<link rel="stylesheet" href="live.css">
 <link rel="manifest" href="manifest.json">
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to the board</a>
 
 <header class="top">
   <a class="brand" href="#board" data-view="board">
@@ -25,20 +27,20 @@
     <span class="brand-name">Finders Givers</span>
   </a>
   <nav class="tabs" aria-label="Main">
-    <button type="button" class="tab" data-view="board">
+    <button type="button" class="tab" data-view="board" aria-controls="view-board">
       <svg class="tab-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
       <span>Board</span>
     </button>
-    <button type="button" class="tab" data-view="post">
+    <button type="button" class="tab" data-view="post" aria-controls="view-post">
       <svg class="tab-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
       <span>Post</span>
     </button>
-    <button type="button" class="tab" data-view="inbox">
+    <button type="button" class="tab" data-view="inbox" aria-controls="view-inbox">
       <svg class="tab-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>
       <span>Messages</span>
       <span id="inbox-badge" class="badge" hidden></span>
     </button>
-    <button type="button" class="tab" data-view="returned">
+    <button type="button" class="tab" data-view="returned" aria-controls="view-returned">
       <svg class="tab-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>
       <span>Returned</span>
     </button>
@@ -46,7 +48,7 @@
   <button type="button" id="me-chip" class="me-chip">Who are you?</button>
 </header>
 
-<main id="main">
+<main id="main" tabindex="-1">
   <section class="view" id="view-board">
     <div id="board-head"></div>
     <div id="demo-root"></div>
@@ -75,11 +77,11 @@
   <button type="button" class="link" id="reset">Reset demo</button>
 </footer>
 
-<dialog id="dialog">
+<dialog id="dialog" aria-modal="true" aria-label="Details">
   <div id="dialog-body"></div>
 </dialog>
 
-<div id="toast" class="toast" role="status"></div>
+<div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script src="js/config.js"></script>
 <script src="js/store.js"></script>
@@ -91,6 +93,7 @@
 <script src="js/insights.js"></script>
 <script src="js/desk.js"></script>
 <script src="js/demo.js"></script>
+<script src="js/live.js"></script>
 <script src="js/pwa.js"></script>
 </body>
 </html>

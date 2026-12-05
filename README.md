@@ -14,6 +14,14 @@ Anyone can look at a found calculator and say "that's mine". Most lost and found
 
 Open the live link and press "See how a hand-back works" under the headline. It walks through a full claim in five steps without changing the shared board.
 
+## Screenshots
+
+| The board | An item, with a possible match |
+|---|---|
+| ![The board with luggage-tag cards and filters](docs/board.jpg) | ![An item sheet with its photo and details](docs/item.jpg) |
+| **The walkthrough: the finder checks the answer** | **The office ledger** |
+| ![Step 3 of the hand-back walkthrough](docs/walkthrough.jpg) | ![Charts of where and what goes missing](docs/ledger.jpg) |
+
 ## How it works
 
 1. **Post** a lost or found item: name, category, where, when, a short description and an optional photo.
@@ -57,7 +65,7 @@ The key in `js/config.js` is Supabase's publishable key, which is made to be pub
 
 ## Lost property desk
 
-The footer link opens the staff side: review reported listings and chats, log items handed in at the office, close listings nobody claimed, download a CSV, and print the day's found list for a real notice board. In this demo anyone can view it as the desk.
+The footer link opens the staff side: review reported listings and chats, log items handed in at the office, close listings nobody claimed, download a CSV, and print the day's found list for a real notice board. It opens with a staff code; the demo code for judges is 2026. A "Restore sample listings" button puts the sample board back if testing changed it.
 
 ## Tests
 

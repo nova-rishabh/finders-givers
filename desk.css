@@ -85,3 +85,8 @@
   .dk-table td::before { content: attr(data-label); flex: 0 0 96px; color: var(--muted); font-size: 14px; font-weight: 400; }
   .dk-none td::before { content: none; }
 }
+
+.dk-confirm { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dk-confirm-q { font-weight: 700; margin-right: 4px; }
+.dk-gate { max-width: 320px; margin: 16px auto 12px; text-align: left; }
+.dk-leave { margin-top: 32px; }
